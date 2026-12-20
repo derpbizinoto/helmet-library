@@ -21,9 +21,9 @@ function fakeHttps(route) {
             let res = null;
             req.setTimeout = (ms, fn) => { req.onTimeout = fn; };
             req.destroy = () => { req.destroyed = true; if (res && !res.destroyed) { res.complete = false; res.destroy(); } };
-            req.end = () => setImmediate(() => {
+            req.end = (body) => setImmediate(() => {
                 const url = "https://" + opts.hostname + opts.path;
-                calls.push({ url, headers: opts.headers });
+                calls.push({ url, headers: opts.headers, method: opts.method, body });
                 const r = route(url, opts);
                 if (req.destroyed) return;
                 if (r.error) return req.emit("error", Object.assign(new Error("falha em " + url), { code: r.error }));
@@ -51,7 +51,7 @@ const json = (data) => ({ headers: { "content-type": "application/json" }, body:
 const HOSTS = ["a.com", "b.com"];
 
 module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
-    const SCRIPTS = ["client/js/library.js", "client/js/net.js", "client/js/online-store.js", "client/js/banks.js", "client/js/bank-pixabay.js", "client/js/downloads.js"];
+    const SCRIPTS = ["client/js/library.js", "client/js/net.js", "client/js/online-store.js", "client/js/banks.js", "client/js/bank-pixabay.js", "client/js/bank-coverr.js", "client/js/bank-openverse.js", "client/js/downloads.js"];
 
     function setup(route) {
         const dir = tmpDir("online");
@@ -263,5 +263,84 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         fs.writeFileSync(path.join(b.root, ".helmet-creditos.json"), "lixo");
         await b.get(b.item());
         assert.ok(b.files().some((f) => /corrompido/.test(f)) && b.files().includes(".helmet-creditos.json"));
+    });
+
+    // ---------- Coverr ----------
+
+    const cv = (id, over) => Object.assign({
+        id, slug: "praia-" + id, title: "Praia", duration: 8.5, max_width: 3840, max_height: 2160, is_premium: false, thumbnail: "https://cdn.coverr.co/t.jpg",
+        urls: { mp4: "https://storage.coverr.co/v/" + id + ".mp4", mp4_preview: "https://storage.coverr.co/v/" + id + "/p.mp4", mp4_download: "https://storage.coverr.co/v/" + id + "/d.mp4?token=novo" }
+    }, over);
+    const ca = (id, over) => Object.assign({
+        id, title: "Calma", duration: 85, waveform: [0.1, 0.2], isPremium: false,
+        urls: { preview: "https://cdn.coverr.co/audios/a/preview.mp3", previewDownload: "https://cdn.coverr.co/audios/a/preview.mp3?download=true", masterDownload: "https://cdn.coverr.co/audios/a/master.wav?download=true" }
+    }, over);
+
+    test("coverr: vídeo e áudio, sem premium, chave só no cabeçalho e link novo para baixar", async () => {
+        const s = setup((url) => /\/videos\/v1\?/.test(url) ? json(cv("v1", { urls: { mp4_download: "https://storage.coverr.co/fresco.mp4?token=2" } }))
+            : /\/videos\?/.test(url) ? json({ page: 0, pages: 3, total: 50, hits: [cv("v1"), cv("v2", { is_premium: true }), cv("v3", { urls: { mp4_download: "https://mal.com/x" } })] })
+                : json({ page: 0, pages: 1, total: 1, hits: [ca("a1")] }));
+        const b = s.bank("coverr");
+        const r = await b.search(s.net, { text: "mar", kind: "all", keys: KEYS });
+        eq(r.items.map((i) => i.key), ["online:coverr:video:v1", "online:coverr:audio:a1"]);
+        eq(r.next, { video: 1, audio: null });
+        eq([r.items[0].pageUrl, r.items[0].license.name, r.items[1].peaks, r.items[1].options.map((o) => o.ext)], ["https://coverr.co/videos/praia-v1", "Coverr License", [[-0.5, 0.5, -1, 1]], ["wav", "mp3"]]);
+        assert.ok(s.https.calls.every((c) => c.headers["x-api-key"] === FAKE_KEY && !c.url.includes("chavefalsa")));
+        assert.strictEqual((await b.resolve(s.net, r.items[0], r.items[0].options[0], { keys: KEYS })).url, "https://storage.coverr.co/fresco.mp4?token=2");
+        assert.strictEqual(b.cacheUntil(new Date("2026-12-31T10:00:00Z")), Date.UTC(2027, 0, 1));
+        const bad = setup(() => json({ pages: 1, hits: [ca("a", { urls: { preview: "" } })] }));
+        assert.strictEqual(await code(bad.bank("coverr").search(bad.net, { text: "", kind: "audio", keys: KEYS })), "BAD_RESPONSE", "sem nenhum link aceito é erro, não lista vazia");
+        const no = setup(() => Object.assign(json({ message: "Invalid API_KEY" }), { status: 401 }));
+        assert.strictEqual(await code(no.bank("coverr").test(no.net, KEYS)), "AUTH");
+    });
+
+    test("coverr: WAV indisponível vira MP3, com a extensão certa", async () => {
+        const s = downloader((url) => /api\.coverr/.test(url) ? json(/audios\?/.test(url) ? { pages: 1, hits: [ca("a1")] } : ca("a1"))
+            : /\.wav/.test(url) ? { status: 404 } : { headers: { "content-type": "audio/mpeg" }, body: "som" });
+        const b = s.bank("coverr");
+        const it = (await b.search(s.net, { text: "", kind: "audio", keys: KEYS })).items[0];
+        const r = await s.dl.start(s.root, b, it, it.options[0], { keys: KEYS, token: s.ctx.HLNet.token() }, () => { });
+        assert.ok(/\.mp3$/.test(r.path), r.path);
+    });
+
+    test("online: busca com a chave dentro do link (ou do token do link) não é guardada", async () => {
+        const s = setup();
+        const dir = s.ctx.HLLibrary.appDataDir();
+        const st = s.ctx.HLOnlineStore.create({ keys: dir, cache: path.join(dir, "online") }, 1000);
+        st.setKey("coverr", "key", FAKE_KEY);
+        const jwt = "eyJhbGciOiJ9." + Buffer.from(JSON.stringify({ k: FAKE_KEY })).toString("base64url") + ".x";
+        for (const url of ["https://x/?t=" + jwt, "https://x/?key=" + encodeURIComponent(FAKE_KEY)]) assert.strictEqual(await st.putCache("a", { url }), false);
+        assert.strictEqual(await st.putCache("a", { url: "https://x/?t=eyJhbGciOiJ9.e30.x" }), true);
+    });
+
+    // ---------- Openverse ----------
+
+    const ov = (id, over) => Object.assign({
+        id, title: "Chuva.wav", creator: "Caio", foreign_landing_url: "https://freesound.org/people/Caio/sounds/1", url: "https://cdn.freesound.org/previews/1/1-hq.mp3",
+        license: "by", license_version: "4.0", license_url: "https://creativecommons.org/licenses/by/4.0/", filetype: "mp3", bit_rate: 128000, duration: 60116, filesize: 99
+    }, over);
+
+    test("openverse: só licenças livres e domínios aceitos, sem chave, com buscas restantes", async () => {
+        const s = setup(() => ({ headers: { "x-ratelimit-available-anon_search": "7" }, body: JSON.stringify({ result_count: 60, page_count: 3, results: [ov("a"), ov("b", { license: "by-nc" }), ov("c", { url: "https://mal.com/c.mp3" })] }) }));
+        const b = s.bank("openverse");
+        const r = await b.search(s.net, { text: "chuva", kind: "audio", keys: {} });
+        eq(r.items.map((i) => [i.id, i.license.name, i.format, i.duration, i.title]), [["a", "CC BY 4.0", "MP3 128 kbps", 60.116, "Chuva.wav"]]);
+        eq([r.left, r.next], [7, 2]);
+        const q = new URL(s.https.calls[0].url).searchParams;
+        eq([q.get("license"), q.get("source"), q.get("page_size"), s.https.calls[0].headers.Authorization], ["cc0,pdm,by", "freesound", "20", undefined]);
+    });
+
+    test("openverse: credencial opcional vai por POST, vira token e é renovada uma vez", async () => {
+        let n = 0;
+        const s = setup((url, o) => /token\/$/.test(url) ? json({ access_token: "T" + ++n, expires_in: 36000 })
+            : o.headers.Authorization === "Bearer T1" ? { status: 401 } : json({ page_count: 1, results: [ov("a")] }));
+        const keys = { client_id: "id", client_secret: FAKE_KEY };
+        const r = await s.bank("openverse").search(s.net, { text: "x", kind: "audio", keys });
+        eq([r.items.length, r.left, n], [1, null, 2]);
+        assert.ok(s.https.calls[0].method === "POST" && s.https.calls[0].body.includes("grant_type=client_credentials") && s.https.calls.every((c) => !c.url.includes("chavefalsa")));
+        const bad = setup(() => ({ status: 400, headers: { "content-type": "application/json" }, body: "{\"error\":\"invalid_client\"}" }));
+        assert.strictEqual(await code(bad.bank("openverse").test(bad.net, keys)), "AUTH");
+        const away = setup(() => ({ status: 302, headers: { location: "https://api.openverse.org/outro" } }));
+        assert.strictEqual(await code(away.bank("openverse").test(away.net, keys)), "HOST", "a credencial não segue redirecionamento");
     });
 };

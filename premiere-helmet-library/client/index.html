@@ -5,7 +5,7 @@
     <!-- Rede de proteção: só os scripts da própria extensão rodam (nada embutido no HTML,
          nada da internet); imagens e mídia do disco (file:), geradas pelo painel (data:/blob:) ou
          miniaturas e prévias dos bancos online, só dos domínios exatos de cada conector (bank-*.js). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com; media-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co; media-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co https://cdn.freesound.org; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Helmet Library</title>
     <link rel="stylesheet" href="css/style.css" />
@@ -228,6 +228,8 @@
     <script src="js/online-store.js"></script>
     <script src="js/banks.js"></script>
     <script src="js/bank-pixabay.js"></script>
+    <script src="js/bank-coverr.js"></script>
+    <script src="js/bank-openverse.js"></script>
     <script src="js/downloads.js"></script>
     <script src="js/demo.js"></script>
     <script src="js/previews.js"></script>

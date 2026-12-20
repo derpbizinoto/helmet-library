@@ -83,7 +83,7 @@
                 var req;
                 try {
                     req = deps.https.request({
-                        method: "GET", protocol: "https:", hostname: u.hostname, path: u.pathname + u.search,
+                        method: opts.body ? "POST" : "GET", protocol: "https:", hostname: u.hostname, path: u.pathname + u.search,
                         headers: Object.assign({ "User-Agent": "stock-media-panel/1.0", "Accept-Encoding": "identity" }, opts.headers || {})
                     });
                 } catch (e) { return fail(netError("BAD_RESPONSE")); }
@@ -95,6 +95,7 @@
                     res.on("error", function () { });
                     if (st >= 300 && st < 400 && h.location) {
                         res.resume();
+                        if (opts.body) return fail(netError("HOST"));   // o que foi enviado não segue para outro endereço
                         if (left <= 0) return fail(netError("REDIRECTS"));
                         var next;
                         try { next = new URLClass(h.location, u.href); } catch (e) { return fail(netError("HOST")); }
@@ -113,7 +114,7 @@
                         fail(netError(!html && /api[ _-]?key/i.test(body) ? "AUTH" : "HTTP", { status: st }));
                     });
                 });
-                req.end();
+                req.end(opts.body);
             });
         }
 
@@ -135,7 +136,7 @@
             });
         }
 
-        // JSON de uma API. opts: { url, hosts, headers, token } -> Promise<{ data, headers }>
+        // JSON de uma API. opts: { url, hosts, headers, token, body (texto: envia por POST) } -> Promise<{ data, headers }>
         function getJson(opts) {
             var own = token(), timedOut = false;
             if (opts.token) opts.token.onCancel(own.cancel);

@@ -192,6 +192,8 @@ var HLI18n = (function () {
         // --- bancos online ------------------------------------------------------------
         "Bancos online": "Online libraries",
         "Chave da API": "API key",
+        "Opcional. Sem credencial, o {0} permite 10 buscas por dia; com a credencial gratuita, o limite é bem maior.":
+            "Optional. Without credentials, {0} allows 10 searches a day; with free credentials, the limit is much higher.",
         "Chave salva. Cole outra para trocar.": "Key saved. Paste another one to replace it.",
         "Cole a chave aqui": "Paste the key here",
         "Testar": "Test",

@@ -64,7 +64,7 @@
     var cur = null;
     var filters = {};        // banco → filtro escolhido (o das pastas não muda)
     var blocked = {};        // banco → até quando esperar depois de um 429
-    var submitted = null;    // texto confirmado com Enter (bancos com searchOnEnter)
+    var submitted = null;    // "banco|texto" confirmado com Enter (bancos com searchOnEnter)
 
     function currentBank() { return app.isOnlineView() ? BK.get(state.view.bank) : null; }
 
@@ -146,7 +146,7 @@
             showResults(true);
             return Promise.resolve();
         }
-        var cacheOnly = !!bank.searchOnEnter && submitted !== text;
+        var cacheOnly = !!bank.searchOnEnter && submitted !== bank.id + "|" + text;
         if (!BK.ready(bank, bankKeys(bank))) c.status = "nokey";
         else if (!text && !bank.emptySearch) c.status = "hint";
         showResults(true);
@@ -195,7 +195,7 @@
     els.btnMore.addEventListener("click", function () { if (cur && cur.next && !cur.busy) nextPage(cur); });
 
     function submitOnline() {
-        submitted = app.searchText().slice(0, 100);
+        submitted = state.view.bank + "|" + app.searchText().slice(0, 100);
         app.loadItems(true);
     }
 

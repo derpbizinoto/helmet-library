@@ -6,10 +6,11 @@
 // Conector:
 //   id, name, kinds          "pixabay", "Pixabay", ["video", "image"]
 //   needsKey, credentials    ["key"] campos da chave (o rótulo de cada um fica em online-settings.js)
+//                            (needsKey false: a chave é opcional e só aumenta o limite)
 //   keyPage                  página onde se gera a chave
 //   searchOnEnter            true: só busca ao apertar Enter (banco com limite baixo)
 //   emptySearch              true: aceita busca vazia (mostra os mais populares)
-//   credit                   { text, url } origem mostrada junto dos resultados
+//   credit                   { text, url, note } origem mostrada junto dos resultados
 //   hosts                    { api, download, thumb, preview, page } domínios exatos. thumb e preview
 //                            têm que estar na CSP do index.html (há um teste que confere)
 //   search(net, q)           q: { text, kind, lang, cursor, keys, token }
@@ -64,6 +65,13 @@
         return m ? m[1].toLowerCase() : "";
     }
 
+    // junta as listas intercalando (um de cada)
+    function interleave(lists) {
+        var out = [];
+        for (var i = 0; lists.some(function (l) { return i < l.length; }); i++) lists.forEach(function (l) { if (l[i]) out.push(l[i]); });
+        return out;
+    }
+
     function query(params) {
         return Object.keys(params).filter(function (k) { return params[k] !== "" && params[k] != null; }).map(function (k) {
             return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
@@ -79,11 +87,14 @@
             function link(text, url) { return text && url ? text + " (" + url + ")" : text || url || ""; }
             return "“" + c.title + "”" + (c.author ? tr(" por {0}", c.author) : "") + ", " + link(c.bank, c.pageUrl) + ". " + link(c.license, c.licenseUrl);
         },
+        // todos os campos da chave preenchidos?
+        hasKeys: function (bank, keys) { return bank.credentials.every(function (c) { return !!keys[c]; }); },
         // tem tudo o que precisa para buscar?
         ready: function (bank, keys) {
-            return !bank.needsKey || bank.credentials.every(function (c) { return !!keys[c]; });
+            return !bank.needsKey || this.hasKeys(bank, keys);
         },
         makeItem: makeItem,
+        interleave: interleave,
         extOf: extOf,
         query: query
     };

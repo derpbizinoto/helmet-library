@@ -119,7 +119,7 @@
         if (n > 1) return tr("{0} arquivos selecionados", n);
         if (n === 1) {
             var f = app.selectedFiles()[0];
-            if (f.online && !f.local) return f.title + (f.author ? "  ·  " + f.author : "");
+            if (f.online && !f.local) return f.title + (f.author ? "  ·  " + f.author : "") + (f.format ? "  ·  " + f.format : "");
             f = f.local || f;
             return f.name + "  ·  " + L.fmtBytes(f.size);
         }

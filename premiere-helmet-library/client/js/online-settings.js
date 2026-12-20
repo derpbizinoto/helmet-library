@@ -7,7 +7,7 @@
 
     var els = app.els, h = app.h, icon = app.icon, fill = app.fill, BK = app.BK, HL = app.HL, state = app.state;
 
-    var FIELD_LABEL = { key: N("Chave da API") };
+    var FIELD_LABEL = { key: N("Chave da API"), client_id: "Client ID", client_secret: "Client Secret" };
     var notes = {};   // banco → { text, kind } resultado do último teste
 
     function setNote(bank, text, kind) {
@@ -29,7 +29,7 @@
         var inputs = bank.credentials.map(function (f) {
             var inp = h("input", {
                 type: "password", className: "input", autocomplete: "off", spellcheck: false,
-                title: tr(FIELD_LABEL[f]), placeholder: keys[f] ? tr("Chave salva. Cole outra para trocar.") : tr("Cole a chave aqui")
+                title: tr(FIELD_LABEL[f]), placeholder: keys[f] ? tr("Chave salva. Cole outra para trocar.") : f === "key" ? tr("Cole a chave aqui") : FIELD_LABEL[f]
             });
             inp.dataset.field = f;
             return inp;
@@ -54,7 +54,7 @@
         var test = h("button", { className: "btn btn-secondary btn-sm" }, [tr("Testar")]);
         test.addEventListener("click", function () {
             if (!app.onlineNet || !commit()) return;
-            if (!BK.ready(bank, app.bankKeys(bank))) { setNote(bank, tr("Cole a chave antes de testar."), "warning"); return; }
+            if (!BK.hasKeys(bank, app.bankKeys(bank))) { setNote(bank, tr("Cole a chave antes de testar."), "warning"); return; }
             setNote(bank, tr("Testando…"));
             bank.test(app.onlineNet, app.bankKeys(bank)).then(function () {
                 setNote(bank, tr("A chave funciona."), "success");
@@ -80,6 +80,7 @@
         return h("div", { className: "bank-row" }, [
             h("div", { className: "bank-head" }, [h("b", null, [bank.name]), link]),
             h("div", { className: "bank-key" }, inputs.concat([test, remove])),
+            !bank.needsKey && h("p", { className: "hint bank-note" }, [tr("Opcional. Sem credencial, o {0} permite 10 buscas por dia; com a credencial gratuita, o limite é bem maior.", bank.name)]),
             noteEl
         ]);
     }

@@ -51,6 +51,16 @@
             keys = next;
         }
 
+        // Algum trecho do texto tem uma chave, direta ou dentro de um token (base64) de link?
+        function hasSecret(text) {
+            var secrets = [];
+            Object.keys(keys).forEach(function (b) { var k = getKeys(b); for (var f in k) secrets.push(k[f]); });
+            var plain = text + (text.match(/eyJ[\w-]+(\.[\w-]+)*/g) || []).map(function (t) {
+                return t.split(".").map(function (p) { return Buffer.from(p.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"); }).join(" ");
+            }).join(" ");
+            return secrets.some(function (s) { return plain.indexOf(s) >= 0 || plain.indexOf(encodeURIComponent(s)) >= 0; });
+        }
+
         // ---------- buscas ----------
 
         function cacheFile(id) { return path.join(dirs.cache, crypto.createHash("sha1").update(id).digest("hex") + ".json"); }
@@ -70,6 +80,7 @@
 
         // until: validade menor que as 24 horas (links que vencem antes). Falhar aqui não é problema.
         function putCache(id, data, until) {
+            if (hasSecret(id + JSON.stringify(data))) return Promise.resolve(false);   // nunca grava uma chave
             return new Promise(function (resolve) {
                 var file = cacheFile(id), tmp = file + ".tmp";
                 fs.mkdir(dirs.cache, { recursive: true }, function () {

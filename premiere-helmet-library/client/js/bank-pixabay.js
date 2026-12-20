@@ -81,10 +81,7 @@
                 if (d.hits.length && page * PER_PAGE < hits) { next[k] = page + 1; more = true; }
                 lists.push(d.hits.map(function (h) { return h && B.makeItem(net, bank, k === "video" ? videoItem(h) : imageItem(h)); }).filter(Boolean));
             });
-            // vídeos e imagens intercalados
-            var items = [];
-            for (var i = 0; lists.some(function (l) { return i < l.length; }); i++) lists.forEach(function (l) { if (l[i]) items.push(l[i]); });
-            return { items: items, total: total, next: more ? next : null };
+            return { items: B.interleave(lists), total: total, next: more ? next : null };
         });
     };
 
