@@ -12,11 +12,12 @@
     // bibliotecas
     // ======================================================================
 
-    function pickFolder() {
+    function pickFolder(title) {
+        title = title || tr("Escolha a pasta da biblioteca");
         if (!window.cep || !window.cep.fs) return null;
         var r = window.cep.fs.showOpenDialogEx ?
-            window.cep.fs.showOpenDialogEx(false, true, tr("Escolha a pasta da biblioteca"), "") :
-            window.cep.fs.showOpenDialog(false, true, tr("Escolha a pasta da biblioteca"), "");
+            window.cep.fs.showOpenDialogEx(false, true, title, "") :
+            window.cep.fs.showOpenDialog(false, true, title, "");
         if (!r || r.err || !r.data || !r.data.length) return null;
         return r.data[0];
     }
@@ -29,14 +30,22 @@
         for (var i = 0; i < cfg.libraries.length; i++) {
             if (L.samePath(cfg.libraries[i].path, dir)) { setStatus(tr("Esta pasta já está na biblioteca."), "warning"); app.openView({ type: "folder", path: dir }); return; }
         }
+        var lib = registerLibrary(dir);
+        app.openView({ type: "folder", path: dir });
+        setStatus(tr("Biblioteca “{0}” adicionada. Os previews são gerados conforme você navega.", lib.name), "success");
+    }
+
+    // Registra a pasta como biblioteca (ou devolve a que já existe), sem sair da tela atual.
+    function registerLibrary(dir) {
+        var known = cfg.libraries.filter(function (x) { return L.samePath(x.path, dir); })[0];
+        if (known) return known;
         var lib = { id: L.newId(), name: L.path.basename(dir) || dir, path: dir };
         cfg.libraries.push(lib);
         app.setExpanded(dir, true);
         save();
         watchLib(lib);
         app.renderTree();
-        app.openView({ type: "folder", path: dir });
-        setStatus(tr("Biblioteca “{0}” adicionada. Os previews são gerados conforme você navega.", lib.name), "success");
+        return lib;
     }
 
     function removeLibrary(lib) {
@@ -83,6 +92,7 @@
             app.renderTree();
             var v = state.view;
             if (!v) return;
+            if (v.type === "online") { app.loadItems(false); return; }   // confere de novo o que já foi baixado
             var affects = v.type === "favorites" || changedDirs.some(function (d) {
                 return L.samePath(d, v.path) || ((cfg.includeSub || searchText()) && L.isInside(d, v.path));
             });
@@ -151,7 +161,7 @@
             if (changed) {
                 app.renderTree();
                 var v = state.view;
-                if (v && (v.type === "favorites" || libs.some(function (lib) { return L.isInside(v.path, lib.path); }))) app.loadItems(false);
+                if (v && (v.type !== "folder" || libs.some(function (lib) { return L.isInside(v.path, lib.path); }))) app.loadItems(false);
             }
         }, function () { checking = null; });
         return checking;
@@ -159,6 +169,8 @@
 
     // ---------- usado pelos outros arquivos ----------
 
+    app.pickFolder = pickFolder;
+    app.registerLibrary = registerLibrary;
     app.addLibrary = addLibrary;
     app.removeLibrary = removeLibrary;
     app.renameLibrary = renameLibrary;

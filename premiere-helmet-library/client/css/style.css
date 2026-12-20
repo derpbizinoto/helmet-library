@@ -746,3 +746,18 @@ input, textarea { user-select: text; }
 .bank-note.success { color: var(--color-success); }
 .bank-note.warning { color: var(--color-warning); }
 .bank-note.error { color: var(--color-danger); }
+.online-bar { display: flex; align-items: center; gap: 4px; padding: 5px var(--space-3); font-size: 12px; color: var(--text-secondary); border-bottom: 1px solid var(--color-border); flex: 0 0 auto; }
+.online-foot { display: flex; justify-content: center; padding: 0 0 var(--space-4); }
+.empty-actions { display: flex; justify-content: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+.empty-actions .icon { width: 14px; height: 14px; color: inherit; stroke-width: 2; }
+.tree-row.online > .icon { color: var(--color-info); }
+.tile.online .tile-foot { height: 38px; }
+.tile.online .tile-name small { display: block; font-size: 10px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.tile-dl, .tile-done { width: 22px; height: 22px; border: 0; background: none; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: 0 0 auto; color: var(--text-secondary); }
+.tile-dl { cursor: pointer; }
+.tile-dl:hover { color: var(--text-primary); background: var(--color-border); }
+.tile-dl .icon, .tile-done .icon { width: 13px; height: 13px; }
+.tile-done { color: var(--color-success); }
+.tile-wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile-progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--color-accent); transition: width 0.15s linear; }
+.tile-progress.unknown { width: 30%; animation: hl-slide 1.2s linear infinite; }

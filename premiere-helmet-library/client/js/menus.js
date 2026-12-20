@@ -36,6 +36,7 @@
 
     function fileMenu(x, y, files) {
         if (!files.length) return;
+        if (files[0].online) { app.onlineMenu(x, y, files); return; }
         var one = files.length === 1 ? files[0] : null;
         var fav = one && isFav(one.path);
         showMenu(x, y, [
@@ -103,6 +104,7 @@
 
     // ---------- usado pelos outros arquivos ----------
 
+    app.showMenu = showMenu;
     app.hideMenu = hideMenu;
     app.fileMenu = fileMenu;
     app.folderMenu = folderMenu;

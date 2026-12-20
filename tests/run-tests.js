@@ -514,7 +514,19 @@ test("interface: CSP no index.html bloqueia script embutido e não libera intern
     assert.ok(m, "CSP presente");
     const script = m[1].split(";").map((x) => x.trim()).find((x) => x.startsWith("script-src"));
     assert.ok(!/unsafe-inline|unsafe-eval|https?:|\*/.test(script), script);
-    assert.ok(!/https?:/.test(m[1]), "nada da internet");
+    // internet: só os domínios exatos de miniatura e prévia dos conectores, e só em img-src e media-src
+    const banks = loadPanel(["client/js/net.js", "client/js/banks.js"].concat(Object.keys(panelSources()).filter((n) => /^bank-/.test(n)).map((n) => "client/js/" + n))).HLBanks.all();
+    assert.ok(banks.length);
+    const hosts = (pick) => [...new Set(banks.flatMap(pick))].map((h) => "https://" + h).sort();
+    const want = {
+        "img-src": hosts((b) => b.hosts.thumb.concat(b.kinds.includes("image") ? b.hosts.preview : [])),
+        "media-src": hosts((b) => b.hosts.preview)
+    };
+    m[1].split(";").map((x) => x.trim().split(/\s+/)).forEach(([name, ...values]) => {
+        const net = values.filter((v) => !/^('self'|'none'|'unsafe-inline'|file:|data:|blob:)$/.test(v));
+        eq(net.sort(), want[name] || [], name);
+    });
+    assert.ok(!/\*/.test(m[1]), "sem curinga");
     assert.ok(!/<script>|\son[a-z]+=/i.test(html.replace(/<!--[\s\S]*?-->/g, "")), "nenhum script embutido no HTML");
 });
 

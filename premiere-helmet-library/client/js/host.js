@@ -22,11 +22,23 @@
 
     // Segunda trava: só vai para o Premiere arquivo que está numa biblioteca ou nos favoritos.
     function allowedFile(f) {
-        return !!(f && !f.isDir && (L.libraryOf(cfg, f.path) || isFav(f.path)));
+        return !!(f && !f.isDir && !f.online && (L.libraryOf(cfg, f.path) || isFav(f.path)));
     }
 
     var adding = false;
+
+    // um download pode terminar enquanto outro "Adicionar" ainda está no Premiere: espera a vez
+    function addWhenFree(files, toTimeline) {
+        if (adding) setTimeout(function () { addWhenFree(files, toTimeline); }, 200);
+        else addFiles(files, toTimeline);
+    }
+
     function addFiles(files, toTimeline) {
+        // itens online: baixa o que faltar e segue o caminho normal com os arquivos do disco
+        if (files.some(function (f) { return f.online; })) {
+            app.fetchOnline(files, toTimeline).then(function (local) { if (local.length) addWhenFree(local, toTimeline); });
+            return;
+        }
         files = files.filter(allowedFile);
         if (!files.length || adding) return;
         if (!inCEP) {
@@ -171,7 +183,7 @@
 
     function flashTile(f) {
         for (var i = 0; i < state.items.length; i++) {
-            if (state.items[i].path === f.path) {
+            if ((state.items[i].local || state.items[i]).path === f.path) {
                 var el = els.grid.children[i];
                 if (el) { el.classList.remove("adding"); void el.offsetWidth; el.classList.add("adding"); }
                 return;

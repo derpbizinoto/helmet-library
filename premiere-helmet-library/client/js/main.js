@@ -17,13 +17,24 @@
     function onSearch() {
         els.btnClearSearch.hidden = !els.search.value;
         clearTimeout(searchTimer);
+        if (app.isOnlineView()) {
+            // banco com limite baixo só busca com Enter; os outros esperam uma pausa maior
+            if (els.search.value && app.BK.get(state.view.bank).searchOnEnter) return;
+            searchTimer = setTimeout(function () { if (app.isOnlineView()) app.loadItems(true); }, HL.ONLINE.SEARCH_DELAY_MS);
+            return;
+        }
         searchTimer = setTimeout(function () { app.loadItems(true); }, HL.SEARCH_DELAY_MS);
     }
+    function cancelSearchTimer() { clearTimeout(searchTimer); }
     els.search.addEventListener("input", onSearch);
     els.btnClearSearch.addEventListener("click", function () { els.search.value = ""; onSearch(); els.search.focus(); });
 
     els.filter.value = cfg.filter || "all";
-    els.filter.addEventListener("change", function () { cfg.filter = els.filter.value; save(); app.loadItems(true); });
+    els.filter.addEventListener("change", function () {
+        if (app.isOnlineView()) app.setOnlineFilter(els.filter.value);
+        else { cfg.filter = els.filter.value; save(); }
+        app.loadItems(true);
+    });
 
     els.crumbPath.addEventListener("click", function (e) {
         var b = e.target.closest(".crumb");
@@ -113,6 +124,7 @@
     // última pasta aberta: conferida sem travar (um HD desligado pode demorar a responder)
     var start = cfg.lastView;
     if (start && start.type === "folder" && !L.libraryOf(cfg, start.path)) start = null;
+    if (start && start.type === "online" && !app.BK.get(start.bank)) start = null;
     (start && start.type === "folder" ? L.existsAsync(start.path) : Promise.resolve(true)).then(function (ok) {
         if (!ok) start = null;
         if (!start && cfg.libraries.length) start = { type: "folder", path: cfg.libraries[0].path };
@@ -143,6 +155,8 @@
         if (cs) { try { setFlyoutMenu(); } catch (e) { /* versões antigas sem menu */ } }
         app.renderTree();
         app.renderCrumbs();
+        app.syncOnlineUi();
+        if (app.isOnlineView()) app.renderGrid(false);
         state.sig = null;            // força recriar os cards (dicas e contagem)
         app.loadItems(false);
         PL.relabel();
@@ -166,9 +180,10 @@
         setStatus(tr("Não foi possível salvar suas configurações (disco cheio ou sem permissão em {0}).", L.appDataDir()), "error");
     });
 
-    window.addEventListener("beforeunload", function () { L.saveConfig(cfg, true); });
+    window.addEventListener("beforeunload", function () { app.cancelDownloads(); L.saveConfig(cfg, true); });
 
     // ---------- usado pelos outros arquivos ----------
 
     app.onSearch = onSearch;
+    app.cancelSearchTimer = cancelSearchTimer;
 })(window.HLApp);

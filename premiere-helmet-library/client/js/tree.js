@@ -49,6 +49,15 @@
         cfg.libraries.forEach(function (lib) {
             els.tree.appendChild(buildNode(lib.path, lib.name, 0, lib));
         });
+        els.tree.appendChild(h("div", { className: "tree-section" }, [tr("Online")]));
+        app.BK.all().forEach(function (bank) {
+            var row = h("div", { className: "tree-row online", dataset: { bank: bank.id } }, [
+                h("span", { className: "twisty leaf" }), icon("i-globe"), h("span", { className: "label" }, [bank.name])
+            ]);
+            row.style.paddingLeft = "0px";
+            row.addEventListener("click", function () { app.openView({ type: "online", bank: bank.id }); });
+            els.tree.appendChild(row);
+        });
         updateFavCount();
         markSelectedRow();
         els.tree.scrollTop = scroll;
@@ -130,7 +139,7 @@
         var rows = els.tree.querySelectorAll(".tree-row");
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
-            var sel = state.view && (state.view.type === "favorites" ? r.dataset.fav === "1" : (r.dataset.path && L.samePath(r.dataset.path, state.view.path)));
+            var sel = state.view && (state.view.type === "online" ? r.dataset.bank === state.view.bank : state.view.type === "favorites" ? r.dataset.fav === "1" : (r.dataset.path && L.samePath(r.dataset.path, state.view.path)));
             r.classList.toggle("selected", !!sel);
         }
     }

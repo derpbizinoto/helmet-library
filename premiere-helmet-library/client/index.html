@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8" />
     <!-- Rede de proteção: só os scripts da própria extensão rodam (nada embutido no HTML,
-         nada da internet); imagens e mídia só do disco (file:) ou geradas pelo painel (data:/blob:). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+         nada da internet); imagens e mídia do disco (file:), geradas pelo painel (data:/blob:) ou
+         miniaturas e prévias dos bancos online, só dos domínios exatos de cada conector (bank-*.js). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com; media-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Helmet Library</title>
     <link rel="stylesheet" href="css/style.css" />
@@ -39,6 +40,8 @@
             <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
             <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
             <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+            <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
             <symbol id="i-timeline" viewBox="0 0 24 24"><path d="M3 5h12"/><path d="M3 12h7"/><path d="M14 12h7"/><path d="M3 19h12"/><path d="M19 16v6"/><path d="M16 19h6"/></symbol>
         </defs>
     </svg>
@@ -81,8 +84,11 @@
                 <button id="btnRefresh" class="icon-btn sm" title="Atualizar"><svg class="icon"><use href="#i-refresh"/></svg></button>
             </div>
 
+            <div class="online-bar" id="onlineBar" hidden></div>
+
             <div class="grid-wrap" id="gridWrap" tabindex="0">
                 <div class="grid" id="grid"></div>
+                <div class="online-foot" id="onlineFoot" hidden><button id="btnMore" class="btn btn-secondary btn-sm">Carregar mais</button></div>
                 <div class="empty-state" id="emptyState" hidden></div>
             </div>
 
@@ -222,6 +228,7 @@
     <script src="js/online-store.js"></script>
     <script src="js/banks.js"></script>
     <script src="js/bank-pixabay.js"></script>
+    <script src="js/downloads.js"></script>
     <script src="js/demo.js"></script>
     <script src="js/previews.js"></script>
     <script src="js/player.js"></script>

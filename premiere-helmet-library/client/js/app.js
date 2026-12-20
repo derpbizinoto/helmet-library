@@ -37,15 +37,15 @@
         settings: $("settingsModal"), cacheHint: $("cacheHint"), cacheSize: $("cacheSize"), btnClearCache: $("btnClearCache"),
         setUseBin: $("setUseBin"), setMirror: $("setMirror"), setDblClick: $("setDblClick"),
         setAutoplay: $("setAutoplay"), setUnknown: $("setUnknown"), langSelect: $("langSelect"), versionNote: $("versionNote"),
-        bankSettings: $("bankSettings"),
+        bankSettings: $("bankSettings"), onlineBar: $("onlineBar"), onlineFoot: $("onlineFoot"), btnMore: $("btnMore"),
         ask: $("askModal"), askTitle: $("askTitle"), askText: $("askText"), askInput: $("askInput"),
         askOk: $("askOk"), askCancel: $("askCancel")
     };
 
     var state = {
-        view: null,          // { type: "folder", path } | { type: "favorites" }
-        items: [],           // o que está na grade: subpastas ({ isDir }) e arquivos
-        selected: {},        // caminho → true
+        view: null,          // { type: "folder", path } | { type: "favorites" } | { type: "online", bank }
+        items: [],           // o que está na grade: subpastas ({ isDir }), arquivos e itens online ({ online })
+        selected: {},        // keyOf(item) → true
         anchor: -1,          // índice para seleção com Shift
         focus: -1,
         dirCache: {},        // pasta → [subpastas]
@@ -119,6 +119,8 @@
         if (n > 1) return tr("{0} arquivos selecionados", n);
         if (n === 1) {
             var f = app.selectedFiles()[0];
+            if (f.online && !f.local) return f.title + (f.author ? "  ·  " + f.author : "");
+            f = f.local || f;
             return f.name + "  ·  " + L.fmtBytes(f.size);
         }
         return "";
@@ -161,6 +163,12 @@
         return lib ? lib.path : null;
     }
 
+    // Identidade de um item da grade. Item online não tem caminho (path): usa a chave do banco.
+    // Se já foi baixado, item.local é a entrada normal do arquivo no disco.
+    function keyOf(it) { return it.online ? it.key : it.path; }
+
+    function isOnlineView() { return !!(state.view && state.view.type === "online"); }
+
     function searchText() { return els.search.value.trim(); }
 
     // ---------- usado pelos outros arquivos ----------
@@ -191,5 +199,7 @@
     app.toggleFav = toggleFav;
     app.addFavorites = addFavorites;
     app.rootOf = rootOf;
+    app.keyOf = keyOf;
+    app.isOnlineView = isOnlineView;
     app.searchText = searchText;
 })();

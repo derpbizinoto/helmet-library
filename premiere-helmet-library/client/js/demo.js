@@ -87,5 +87,16 @@
     L.removePreview = function () { };
     L.watch = L.unwatch = L.reveal = L.openFolder = function () { };
     L.watching = function () { return true; };
+    // resultados de exemplo dos bancos online (sem internet)
+    L.demoItems = function (bank) {
+        return ["Ondas na praia", "Cidade à noite", "Floresta com neblina", "Café na mesa", "Céu estrelado"].map(function (title, i) {
+            var kind = bank.kinds[i % bank.kinds.length], id = String(1000 + i);
+            return {
+                online: true, key: "online:" + bank.id + ":" + kind + ":" + id, id: id, bank: bank.id, kind: kind, title: title, author: "Autor " + (i + 1),
+                pageUrl: "", license: { name: "", url: "" }, thumb: "", preview: "", duration: kind === "image" ? 0 : 12 + i, width: 1920, height: 1080,
+                options: [{ id: "a", url: "", ext: { video: "mp4", image: "jpg", audio: "mp3" }[kind], size: 5000000, width: 1920, height: 1080 }], format: "", peaks: null
+            };
+        });
+    };
     L.demo = true;
 })();

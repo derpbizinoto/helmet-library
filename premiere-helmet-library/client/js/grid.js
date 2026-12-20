@@ -9,20 +9,23 @@
         KIND_ICON = app.KIND_ICON, KIND_LABEL = app.KIND_LABEL, icon = app.icon, h = app.h, fill = app.fill,
         norm = app.norm, setStatus = app.setStatus, defaultStatus = app.defaultStatus, save = app.save,
         fmtDur = app.fmtDur, isFav = app.isFav, toggleFav = app.toggleFav, rootOf = app.rootOf,
-        searchText = app.searchText;
+        searchText = app.searchText, keyOf = app.keyOf, isOnlineView = app.isOnlineView;
 
     // ======================================================================
     // grade
     // ======================================================================
 
     function openView(view, keepSelection) {
-        var same = state.view && view && state.view.type === view.type && state.view.path === view.path;
+        var same = state.view && view && state.view.type === view.type && state.view.path === view.path && state.view.bank === view.bank;
+        // a busca do disco não vai para os bancos online, nem o contrário
+        if (isOnlineView() !== (view.type === "online")) { els.search.value = ""; els.btnClearSearch.hidden = true; }
         state.view = view;
         cfg.lastView = view;
         save();
         if (!same && !keepSelection) { state.selected = {}; state.anchor = state.focus = -1; }
         if (view.type === "folder") app.revealInTree(view.path); else app.markSelectedRow();
         renderCrumbs();
+        app.syncOnlineUi();
         return loadItems(!same);
     }
 
@@ -33,6 +36,8 @@
         if (!v) { fill(els.crumbPath, []); return; }
         if (v.type === "favorites") {
             nodes.push(crumb(tr("Favoritos")));
+        } else if (v.type === "online") {
+            nodes.push(crumb(app.BK.get(v.bank).name));
         } else {
             var lib = L.libraryOf(cfg, v.path);
             if (lib) {
@@ -82,6 +87,8 @@
         if (state.dragging && !scrollTop) { state.reloadAfterDrag = true; return Promise.resolve(); }
         var token = ++state.token;
         var v = state.view;
+        if (isOnlineView()) return app.loadOnline(scrollTop);   // itens online: online.js
+        app.stopOnline();
         var q = searchText();
         els.gridWrap.classList.add("loading");
         var work;
@@ -164,7 +171,8 @@
         els.empty.hidden = true;
 
         if (!state.items.length) {
-            if (!cfg.libraries.length) {
+            if (isOnlineView()) app.onlineEmpty();
+            else if (!cfg.libraries.length) {
                 var b = h("button", { className: "btn btn-primary btn-sm", id: "emptyAdd" }, [icon("i-folder-plus"), tr("Adicionar pasta")]);
                 b.style.marginTop = "12px";
                 b.addEventListener("click", app.addLibrary);
@@ -175,6 +183,20 @@
             else if (searchText()) showEmpty("i-search", [tr("Nada encontrado para “{0}” nesta pasta.", searchText())]);
             else showEmpty("i-folder-open", [cfg.filter !== "all" ? tr("Esta pasta está vazia (com este filtro).") : tr("Esta pasta está vazia.")]);
         }
+        refreshSelectionUi();
+    }
+
+    // "Carregar mais": acrescenta os cards novos sem refazer os que já estão na tela
+    function appendTiles(from) {
+        state.items.slice(from).forEach(function (it, n) { els.grid.appendChild(fileTile(it, from + n)); });
+        refreshSelectionUi();
+    }
+
+    // refaz um card só (ex.: terminou de baixar)
+    function refreshTile(key) {
+        state.items.forEach(function (it, i) {
+            if (!it.isDir && keyOf(it) === key && els.grid.children[i]) els.grid.replaceChild(fileTile(it, i), els.grid.children[i]);
+        });
         refreshSelectionUi();
     }
 
@@ -192,6 +214,7 @@
     }
 
     function fileTile(f, i) {
+        if (f.online) return app.onlineTile(f, i);   // nunca passa por P.peek/P.get nem toFileUrl
         var warn = f.kind !== "unknown" && !f.canPreview;
         var kindIcon = KIND_ICON[f.kind] || "i-file";
         var el = h("div", { className: "tile", dataset: { i: i }, draggable: true }, [
@@ -265,7 +288,7 @@
         stopHover();
         if (!el || el.classList.contains("folder")) return;
         var f = state.items[+el.dataset.i];
-        if (!f) return;
+        if (!f || f.online) return;
         hoverEl = el;
         var res = P.peek(f);
         if (f.kind === "image" && f.ext === "gif" && res && res.thumb) {
@@ -285,14 +308,14 @@
     // ---------- seleção ----------
 
     function selectedFiles() {
-        return state.items.filter(function (it) { return !it.isDir && state.selected[it.path]; });
+        return state.items.filter(function (it) { return !it.isDir && state.selected[keyOf(it)]; });
     }
 
     function refreshSelectionUi() {
         var tiles = els.grid.children;
         for (var i = 0; i < tiles.length; i++) {
             var it = state.items[+tiles[i].dataset.i];
-            tiles[i].classList.toggle("selected", !!(it && !it.isDir && state.selected[it.path]));
+            tiles[i].classList.toggle("selected", !!(it && !it.isDir && state.selected[keyOf(it)]));
         }
         var n = selectedFiles().length;
         els.btnAdd.disabled = els.btnImport.disabled = !n;
@@ -316,33 +339,38 @@
     function selectIndex(i, ev) {
         var it = state.items[i];
         if (!it || it.isDir) return;
+        var key = keyOf(it);
+        var shown = it.local || it;   // item online já baixado toca do disco
         ev = ev || {};
         var plain = !ev.shiftKey && !ev.ctrlKey && !ev.metaKey;
         // clicar de novo no arquivo que está no preview: para e fecha o preview (desmarca)
         var cur = PL.currentFile();
-        if (plain && ev.fromClick && cur && cur.path === it.path && !els.player.hidden && state.selected[it.path]) {
+        if (plain && ev.fromClick && cur && keyOf(cur) === keyOf(shown) && !els.player.hidden && state.selected[key]) {
             clearSelection();
             return;
         }
         if (ev.shiftKey && state.anchor >= 0) {
             if (!ev.ctrlKey && !ev.metaKey) state.selected = {};
             var a = Math.min(state.anchor, i), b = Math.max(state.anchor, i);
-            for (var k = a; k <= b; k++) if (!state.items[k].isDir) state.selected[state.items[k].path] = true;
+            for (var k = a; k <= b; k++) if (!state.items[k].isDir) state.selected[keyOf(state.items[k])] = true;
         } else if (ev.ctrlKey || ev.metaKey) {
-            if (state.selected[it.path]) delete state.selected[it.path]; else state.selected[it.path] = true;
+            if (state.selected[key]) delete state.selected[key]; else state.selected[key] = true;
             state.anchor = i;
         } else {
             state.selected = {};
-            state.selected[it.path] = true;
+            state.selected[key] = true;
             state.anchor = i;
         }
         state.focus = i;
         refreshSelectionUi();
         if (plain) {
             showPlayer();
-            var res = P.peek(it);
-            PL.load(it, res, !!cfg.autoplay);
-            if (!res && it.canPreview) P.get(it, true).then(function (r) { PL.updatePreview(it, r); });
+            if (shown.online) PL.load(shown, null, !!cfg.autoplay);   // prévia direto da internet
+            else {
+                var res = P.peek(shown);
+                PL.load(shown, res, !!cfg.autoplay);
+                if (!res && shown.canPreview) P.get(shown, true).then(function (r) { PL.updatePreview(shown, r); });
+            }
         }
         var tile = els.grid.children[i];
         if (tile && tile.scrollIntoViewIfNeeded) tile.scrollIntoViewIfNeeded(false);
@@ -354,12 +382,13 @@
         var i = +el.dataset.i;
         var it = state.items[i];
         if (e.target.closest(".tile-star")) {
-            var on = toggleFav(it.path);
+            var on = toggleFav((it.local || it).path);
             e.target.closest(".tile-star").classList.toggle("on", on);
             setStatus(on ? tr("Adicionado aos favoritos.") : tr("Removido dos favoritos."), "success");
             if (state.view && state.view.type === "favorites" && !on) loadItems(false);
             return;
         }
+        if (e.target.closest(".tile-dl")) { app.toggleDownload(it); return; }
         if (it.isDir) { openView({ type: "folder", path: it.path }); return; }
         selectIndex(i, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, fromClick: true });
         els.gridWrap.focus();
@@ -367,7 +396,7 @@
 
     els.grid.addEventListener("dblclick", function (e) {
         var el = e.target.closest(".tile");
-        if (!el || e.target.closest(".tile-star")) return;
+        if (!el || e.target.closest(".tile-star, .tile-dl")) return;
         var it = state.items[+el.dataset.i];
         if (!it || it.isDir) return;
         app.addFiles([it], cfg.dblClick !== "project");
@@ -380,7 +409,7 @@
         var i = +el.dataset.i;
         var it = state.items[i];
         if (it.isDir) { app.folderMenu(e.clientX, e.clientY, it.path, null); return; }
-        if (!state.selected[it.path]) selectIndex(i, {});
+        if (!state.selected[keyOf(it)]) selectIndex(i, {});
         app.fileMenu(e.clientX, e.clientY, selectedFiles());
     });
 
@@ -413,13 +442,14 @@
         }
         if (typing) {
             if (e.key === "ArrowDown" && e.target === els.search) { e.preventDefault(); els.gridWrap.focus(); moveFocus(0); }
+            if (e.key === "Enter" && e.target === els.search && isOnlineView()) { e.preventDefault(); app.submitOnline(); }
             return;
         }
         if (e.key === " " || e.code === "Space") { e.preventDefault(); PL.toggle(); return; }
         if (e.key === "Enter") { e.preventDefault(); var s = selectedFiles(); if (s.length) app.addFiles(s, !e.shiftKey); return; }
         if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
             e.preventDefault();
-            state.items.forEach(function (it) { if (!it.isDir) state.selected[it.path] = true; });
+            state.items.forEach(function (it) { if (!it.isDir) state.selected[keyOf(it)] = true; });
             refreshSelectionUi();
             return;
         }
@@ -463,7 +493,14 @@
         stopHover();
         app.hideMenu();
         var it = state.items[+el.dataset.i];
-        var files = (state.selected[it.path] ? selectedFiles() : [it]).filter(app.allowedFile);
+        var files = state.selected[keyOf(it)] ? selectedFiles() : [it];
+        // Os dados do arrasto precisam estar prontos agora e o Premiere só aceita arquivo no disco.
+        if (files.some(function (f) { return f.online; })) {
+            e.preventDefault();
+            setStatus(tr("Baixe o arquivo antes de arrastar."), "warning");
+            return;
+        }
+        files = files.filter(app.allowedFile);
         if (!files.length) { e.preventDefault(); return; }
         var dt = e.dataTransfer;
         // MOGRT vai como imagem provisória, trocada pelo MOGRT depois de soltar (host.js). E vai sem
@@ -532,6 +569,10 @@
     app.renderCrumbs = renderCrumbs;
     app.forgetWalk = forgetWalk;
     app.loadItems = loadItems;
+    app.renderGrid = renderGrid;
+    app.appendTiles = appendTiles;
+    app.refreshTile = refreshTile;
+    app.showEmpty = showEmpty;
     app.selectedFiles = selectedFiles;
     app.refreshSelectionUi = refreshSelectionUi;
 })(window.HLApp);

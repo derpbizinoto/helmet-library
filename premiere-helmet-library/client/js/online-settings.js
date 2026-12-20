@@ -5,7 +5,7 @@
 (function (app) {
     "use strict";
 
-    var els = app.els, h = app.h, icon = app.icon, fill = app.fill, BK = app.BK, HL = app.HL;
+    var els = app.els, h = app.h, icon = app.icon, fill = app.fill, BK = app.BK, HL = app.HL, state = app.state;
 
     var FIELD_LABEL = { key: N("Chave da API") };
     var notes = {};   // banco → { text, kind } resultado do último teste
@@ -42,7 +42,13 @@
             });
         }
         inputs.forEach(function (inp) {
-            inp.addEventListener("change", function () { if (inp.value.trim() && commit()) { setNote(bank, tr("Chave salva."), "success"); app.keysChanged(bank); } });
+            // sem refazer a linha: o campo perde o foco justamente quando a pessoa clica em "Testar"
+            inp.addEventListener("change", function () {
+                if (!inp.value.trim() || !commit()) return;
+                showNote({ text: tr("Chave salva."), kind: "success" });
+                remove.disabled = false;
+                keysChanged(bank);
+            });
         });
 
         var test = h("button", { className: "btn btn-secondary btn-sm" }, [tr("Testar")]);
@@ -53,22 +59,28 @@
             bank.test(app.onlineNet, app.bankKeys(bank)).then(function () {
                 setNote(bank, tr("A chave funciona."), "success");
             }, function (err) { setNote(bank, app.onlineError(err, bank), "error"); });
-            app.keysChanged(bank);
+            keysChanged(bank);
         });
         var remove = h("button", { className: "btn btn-secondary btn-sm", disabled: !Object.keys(keys).length }, [icon("i-trash"), tr("Remover")]);
         remove.addEventListener("click", function () {
             if (!bank.credentials.every(function (f) { return saveKey(bank, f, ""); })) return;
             setNote(bank, tr("Chave removida."), "success");
-            app.keysChanged(bank);
+            keysChanged(bank);
         });
         var link = h("button", { className: "link-btn" }, [tr("Onde conseguir a chave")]);
         link.addEventListener("click", function () { app.openLink(bank.keyPage, bank.hosts.page); });
 
-        var note = notes[bank.id];
+        var noteEl = h("p");
+        function showNote(note) {
+            noteEl.hidden = !note;
+            noteEl.className = "hint bank-note " + (note ? note.kind : "");
+            noteEl.textContent = note ? note.text : "";
+        }
+        showNote(notes[bank.id]);
         return h("div", { className: "bank-row" }, [
             h("div", { className: "bank-head" }, [h("b", null, [bank.name]), link]),
             h("div", { className: "bank-key" }, inputs.concat([test, remove])),
-            note && h("p", { className: "hint bank-note " + note.kind }, [note.text])
+            noteEl
         ]);
     }
 
@@ -76,12 +88,25 @@
         var rows = BK.all().filter(function (b) { return b.credentials.length; }).map(bankRow);
         var file = app.onlineStore ? app.onlineStore.keysFile : "%APPDATA%\\Helmet Library\\chaves.json";
         fill(els.bankSettings, rows.concat([
+            dirRow(),
             h("p", { className: "hint" }, trParts("As chaves ficam só neste computador, em {0}.", h("span", { className: "path" }, [file])))
         ]));
     }
 
-    function keysChanged() { }
+    // chave nova ou removida: se o banco está aberto, refaz a tela
+    function keysChanged(bank) {
+        if (state.view && state.view.bank === bank.id) app.loadItems(true);
+    }
+
+    function dirRow() {
+        var dir = app.cfg.onlineDirs[0];
+        var btn = h("button", { className: "btn btn-secondary btn-sm" }, [icon("i-folder"), dir ? tr("Trocar pasta") : tr("Escolher pasta")]);
+        btn.addEventListener("click", function () { if (app.chooseDownloadDir()) renderBankSettings(); });
+        return h("div", { className: "inline-field" }, [
+            h("span", { className: "hint no-margin" }, dir ? trParts("Downloads em {0}", h("span", { className: "path" }, [dir])) : [tr("A pasta de downloads é pedida no primeiro download.")]),
+            btn
+        ]);
+    }
 
     app.renderBankSettings = renderBankSettings;
-    app.keysChanged = keysChanged;
 })(window.HLApp);

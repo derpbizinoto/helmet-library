@@ -15,6 +15,7 @@
 //   search(net, q)           q: { text, kind, lang, cursor, keys, token }
 //                            -> Promise<{ items, total, next, left }>  next: cursor da próxima página ou null
 //   resolve(net, item, opt, q) -> Promise<{ url, headers }> endereço para baixar agora
+//                            (q.fresh: o link anterior falhou, pedir um novo à API)
 //   test(net, keys)          -> Promise (falha se a chave não funcionar)
 //   cacheUntil(now)          (opcional) até quando um resultado pode ficar guardado
 //

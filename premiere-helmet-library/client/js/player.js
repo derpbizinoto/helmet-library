@@ -86,6 +86,8 @@
             seekEl = null;
         });
 
+        els.video.addEventListener("error", function () { if (state.mode === "video") onlineFailed(); });
+        els.image.addEventListener("error", function () { if (state.mode === "image") onlineFailed(); });
         els.video.addEventListener("timeupdate", tick);
         els.video.addEventListener("play", function () { setPlayingUi(true); });
         els.video.addEventListener("pause", function () { setPlayingUi(false); });
@@ -115,6 +117,7 @@
         els.total.textContent = fmt(prev && prev.meta && prev.meta.duration || 0);
 
         if (!file) { show("none"); return; }
+        if (file.online) { loadOnline(file, autoplay); return; }
 
         if (file.kind === "audio" && file.canPreview) {
             show("audio");
@@ -166,9 +169,45 @@
         show("none", file);
     }
 
+    // Item de banco online: toca a prévia direto da internet, sem baixar e sem tratar como
+    // arquivo do disco. O áudio usa o <audio>, então não tem Pitch nem Reverse.
+    function loadOnline(file, autoplay) {
+        var token = state.token;
+        els.total.textContent = fmt(file.duration);
+        if (!file.preview) { show("none", file); return; }
+        if (file.kind === "video") {
+            show("video");
+            els.video.volume = state.volume;
+            if (file.thumb) els.video.poster = file.thumb; else els.video.removeAttribute("poster");
+            els.video.src = file.preview;
+            if (autoplay) els.video.play().catch(function () { });
+        } else if (file.kind === "audio") {
+            show("audio");
+            els.pitchRow.classList.add("disabled");
+            state.peaks = file.peaks;
+            redrawWave();
+            var a = new Audio(file.preview);
+            a.volume = state.volume;
+            a.addEventListener("ended", function () { setPlayingUi(false); });
+            a.addEventListener("loadedmetadata", function () { if (token === state.token) els.total.textContent = fmt(a.duration); });
+            a.addEventListener("error", function () { if (token === state.token) onlineFailed(); });
+            state.audioEl = a;
+            if (autoplay) play();
+        } else {
+            show("image");
+            els.image.src = file.preview;
+        }
+    }
+
+    function onlineFailed() {
+        if (!state.file || !state.file.online || state.mode === "none") return;
+        state.audioEl = null;
+        show("none", state.file);
+    }
+
     // atualiza a forma de onda quando o preview termina de ser gerado depois do clique
     function updatePreview(file, prev) {
-        if (!state.file || file.path !== state.file.path) return;
+        if (!state.file || state.file.online || file.path !== state.file.path) return;
         if (state.mode === "audio" && prev && prev.meta && prev.meta.peaks) {
             state.peaks = prev.meta.peaks;
             redrawWave();
@@ -342,6 +381,7 @@
     }
 
     function emptyText(file) {
+        if (file && file.online) return tr("Não deu para abrir a prévia da internet. Dá para baixar mesmo assim.");
         return file ? tr("Sem pré-visualização para .{0}. Dá para adicionar mesmo assim.", file.ext) : tr("Selecione um arquivo para pré-visualizar.");
     }
 
@@ -407,7 +447,7 @@
             g.fillStyle = "rgba(185,168,203,0.6)";
             g.font = (12 * dpr) + "px Roboto, sans-serif";
             g.textAlign = "center";
-            g.fillText(tr("Gerando forma de onda…"), c.width / 2, c.height / 2);
+            g.fillText(state.file && state.file.online ? tr("Prévia da internet") : tr("Gerando forma de onda…"), c.width / 2, c.height / 2);
         }
     }
 

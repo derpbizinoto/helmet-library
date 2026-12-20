@@ -740,6 +740,7 @@
         toFileUrl: toFileUrl,
         reveal: reveal,
         openFolder: openFolder,
+        hideFile: hideFolder,   // attrib +h serve para arquivo também
         _programs: PROGRAMS,   // exposto para os testes automáticos
         fmtBytes: fmtBytes,
         byName: byName,

@@ -51,7 +51,7 @@ const json = (data) => ({ headers: { "content-type": "application/json" }, body:
 const HOSTS = ["a.com", "b.com"];
 
 module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
-    const SCRIPTS = ["client/js/library.js", "client/js/net.js", "client/js/online-store.js", "client/js/banks.js", "client/js/bank-pixabay.js"];
+    const SCRIPTS = ["client/js/library.js", "client/js/net.js", "client/js/online-store.js", "client/js/banks.js", "client/js/bank-pixabay.js", "client/js/downloads.js"];
 
     function setup(route) {
         const dir = tmpDir("online");
@@ -129,5 +129,126 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         eq(L.sanitizeConfig({ onlineDirs: "x" }).onlineDirs, []);
     });
 
-    return { setup, json, code };
+    // ---------- Pixabay e downloads ----------
+
+    const LONG = "https://pixabay.com/get/abc_1280.jpg";
+    const videoHit = (id, over) => Object.assign({
+        id, pageURL: "https://pixabay.com/videos/id-" + id + "/", tags: "flor, amarelo, campo, sol", duration: 12, user: "Ana",
+        videos: {
+            large: { url: "", width: 0, height: 0, size: 0, thumbnail: "" },
+            medium: { url: "https://cdn.pixabay.com/video/" + id + "_medium.mp4", width: 1920, height: 1080, size: 10, thumbnail: "https://cdn.pixabay.com/video/m.jpg" },
+            tiny: { url: "https://cdn.pixabay.com/video/" + id + "_tiny.mp4", width: 640, height: 360, size: 5, thumbnail: "https://cdn.pixabay.com/video/t.jpg" }
+        }
+    }, over);
+    const imageHit = (id, over) => Object.assign({
+        id, pageURL: "https://pixabay.com/photos/id-" + id + "/", tags: "céu", user: "Bia", imageWidth: 4000, imageHeight: 2000,
+        webformatURL: "https://pixabay.com/get/w_640.jpg", largeImageURL: LONG
+    }, over);
+    const KEYS = { key: FAKE_KEY };
+
+    test("pixabay: busca vídeo e imagem, pula 'large' vazio, recusa links de fora e pagina", async () => {
+        const s = setup((url) => /\/videos\//.test(url)
+            ? json({ totalHits: 70, hits: [videoHit(1), videoHit(2, { pageURL: "javascript:alert(1)", tags: "<b>x</b>\u202e" }), { id: 3 }, null] })
+            : json({ totalHits: 2, hits: [imageHit(1), imageHit(9, { largeImageURL: "https://mal.com/x.jpg" })] }));
+        const b = s.bank("pixabay");
+        const r = await b.search(s.net, { text: "céu & mar", kind: "all", lang: "pt", keys: KEYS });
+        eq(r.items.map((i) => i.key), ["online:pixabay:video:1", "online:pixabay:image:1", "online:pixabay:video:2"]);
+        const v = r.items[0];
+        eq([v.options.map((o) => o.id), v.preview, v.title, v.author, v.duration], [["medium", "tiny"], "https://cdn.pixabay.com/video/1_tiny.mp4", "flor amarelo campo", "Ana", 12]);
+        eq([r.items[1].thumb, r.items[1].width], ["https://pixabay.com/get/w_340.jpg", 1280]);
+        eq([r.items[2].pageUrl, r.items[2].title], ["", "<b>x</b>"], "texto só é texto; link estranho some");
+        eq(r.next, { video: 2, image: null });
+        assert.ok(s.https.calls.every((c) => /safesearch=true/.test(c.url) && /lang=pt/.test(c.url) && /q=c%C3%A9u%20%26%20mar/.test(c.url)));
+        s.https.calls.length = 0;
+        await b.search(s.net, { text: "x", kind: "all", lang: "en", keys: KEYS, cursor: r.next });
+        eq(s.https.calls.map((c) => /\/videos\/.*page=2/.test(c.url)), [true], "só o tipo que ainda tem páginas");
+        assert.ok(!s.ctx.HLBanks.ready(b, {}) && s.ctx.HLBanks.ready(b, KEYS), "sem chave não está pronto");
+        const bad = setup(() => json({ erro: 1 }));
+        assert.strictEqual(await code(bad.bank("pixabay").search(bad.net, { text: "", kind: "image", keys: KEYS })), "BAD_RESPONSE");
+    });
+
+    function downloader(route) {
+        const s = setup(route);
+        s.root = tmpDir("downloads");
+        s.hidden = [];
+        s.dl = s.ctx.HLDownloads.create({ fs, path, net: s.net, types: s.HL.TYPES, titleChars: 60, maxBytes: 1000, hide: (f) => s.hidden.push(f) });
+        s.files = () => fs.readdirSync(s.root, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(s.root, f)).isFile()).sort();
+        s.item = (over) => Object.assign({
+            online: true, id: "7", bank: "pixabay", kind: "video", title: "Flor", author: "Ana", pageUrl: "https://pixabay.com/videos/id-7/",
+            license: { name: "L", url: "https://pixabay.com/l" }, options: [{ id: "medium", url: "https://cdn.pixabay.com/v.mp4", ext: "mp4" }]
+        }, over);
+        s.get = (item, tk) => s.dl.start(s.root, s.bank("pixabay"), item, item.options[0], { keys: KEYS, token: tk || s.ctx.HLNet.token() });
+        return s;
+    }
+    const mp4 = (extra) => Object.assign({ headers: { "content-type": "video/mp4", "content-length": "4" }, body: ["ab", "cd"] }, extra);
+
+    test("download: grava pelo .part, guarda créditos e não baixa de novo", async () => {
+        const s = downloader(() => mp4());
+        const r = await s.get(s.item());
+        eq(s.files(), [".helmet-creditos.json", path.join("Pixabay", "Flor 7.mp4")]);
+        assert.strictEqual(fs.readFileSync(r.path, "utf8"), "abcd");
+        assert.strictEqual(s.hidden.length, 1);
+        await s.get(s.item());
+        assert.strictEqual(s.https.calls.length, 1, "já baixado");
+        const c = await s.dl.credit([s.root], r.path);
+        eq([c.bank, c.id, c.title, c.author, c.pageUrl, c.license, c.licenseUrl, c.file], ["Pixabay", "7", "Flor", "Ana", "https://pixabay.com/videos/id-7/", "L", "https://pixabay.com/l", "Pixabay/Flor 7.mp4"]);
+        assert.ok(!fs.readFileSync(path.join(s.root, ".helmet-creditos.json"), "utf8").includes(FAKE_KEY));
+        fs.unlinkSync(r.path);
+        assert.strictEqual(await s.dl.find([s.root], s.item()), null, "apagado pelo usuário: pode baixar de novo");
+    });
+
+    test("download: cancelado, cortado, grande demais, tipo errado ou disco sumido não deixam sobra", async () => {
+        const cases = {
+            INCOMPLETE: () => mp4({ cut: true }), TOO_BIG: () => mp4({ headers: { "content-type": "video/mp4" }, body: ["x".repeat(800), "x".repeat(800)] }),
+            TYPE: () => mp4({ headers: { "content-type": "text/html" } }), HOST: () => ({ status: 302, headers: { location: "https://mal.com/v.mp4" } }), OFFLINE: () => ({ error: "ECONNRESET" })
+        };
+        for (const want in cases) {
+            const s = downloader(cases[want]);
+            assert.strictEqual(await code(s.get(s.item())), want);
+            eq(s.files(), [], want);
+        }
+        const short = downloader(() => mp4({ headers: { "content-type": "video/mp4", "content-length": "9" } }));
+        assert.strictEqual(await code(short.get(short.item())), "INCOMPLETE", "menor que o anunciado");
+        eq(short.files(), []);
+        const s = downloader(() => mp4({ body: ["ab"], hang: true }));
+        const tk = s.ctx.HLNet.token();
+        const p = code(s.get(s.item(), tk));
+        await new Promise((r) => setTimeout(r, 150));
+        eq(s.files(), [path.join("Pixabay", "Flor 7.helmet.part")]);
+        tk.cancel();
+        assert.strictEqual(await p, "CANCELLED");
+        eq(s.files(), []);
+        const gone = downloader(() => mp4());
+        fs.rmdirSync(gone.root);
+        assert.strictEqual(await code(gone.get(gone.item())), "DISK");
+        assert.ok(!fs.existsSync(gone.root), "pasta que sumiu não é recriada");
+    });
+
+    test("download: link vencido é pedido de novo à API uma vez", async () => {
+        const s = downloader((url) => /api\/videos/.test(url) ? json({ hits: [videoHit(7)] }) : /7_medium/.test(url) ? mp4() : { status: 403 });
+        assert.ok(/Flor 7\.mp4$/.test((await s.get(s.item())).path));
+        assert.strictEqual(s.https.calls.length, 3);
+    });
+
+    test("download: nome malicioso fica dentro da pasta e válido no Windows", () => {
+        const { HLDownloads: D, HL } = setup().ctx;
+        const name = (t, id) => D.safeName(t, id || "5", 60);
+        eq(["../../Windows/x", "CON", "con.mp4", "a<b>:\"|?*\u0000", "...", "~oculto", "", "foto\u202egpj.exe", "%APPDATA%"].map((t) => name(t)),
+            ["Windows x 5", "arquivo 5", "con mp4 5", "a b 5", "arquivo 5", "oculto 5", "arquivo 5", "foto gpj exe 5", "APPDATA 5"]);
+        assert.ok(name("é🎬".repeat(200), "1").length < 130);
+        assert.strictEqual(name("x", "../..\\1"), "x 1");
+        const ext = (type, e, kind) => D.pickExt(HL.TYPES, type, e, kind);
+        eq([ext("video/mp4", "mp4", "video"), ext("application/octet-stream", "exe", "video"), ext("application/octet-stream", "mp3", "audio"), ext("image/svg+xml", "svg", "image"), ext("audio/mpeg", "mp4", "video")],
+            ["mp4", "", "mp3", "", ""]);
+    });
+
+    test("download: créditos de outro PC com caminho para fora são ignorados; estragados são guardados", async () => {
+        const s = downloader(() => mp4());
+        fs.writeFileSync(path.join(s.root, ".helmet-creditos.json"), JSON.stringify({ items: { "pixabay:video:7": { file: "../../segredo.mp4" } } }));
+        assert.strictEqual(await s.dl.find([s.root], s.item()), null);
+        const b = downloader(() => mp4());
+        fs.writeFileSync(path.join(b.root, ".helmet-creditos.json"), "lixo");
+        await b.get(b.item());
+        assert.ok(b.files().some((f) => /corrompido/.test(f)) && b.files().includes(".helmet-creditos.json"));
+    });
 };

@@ -88,7 +88,17 @@
         });
     };
 
-    bank.resolve = function (net, item, option) { return Promise.resolve({ url: option.url }); };
+    // q.fresh: o link guardado não serviu mais; pede o item de novo à API
+    bank.resolve = function (net, item, option, q) {
+        if (!q.fresh) return Promise.resolve({ url: option.url });
+        return call(net, item.kind, { key: q.keys.key, id: item.id }, q.token).then(function (d) {
+            var hit = d.hits[0] || {};
+            var now = B.makeItem(net, bank, item.kind === "video" ? videoItem(hit) : imageItem(hit));
+            var same = now && now.options.filter(function (o) { return o.id === option.id; })[0];
+            if (!same) throw window.HLNet.error("BAD_RESPONSE");
+            return { url: same.url };
+        });
+    };
 
     bank.test = function (net, keys) { return call(net, "image", { key: keys.key, q: "sky", per_page: 3 }); };
 
