@@ -249,8 +249,6 @@ var HLI18n = (function () {
         "Salve o projeto do Premiere antes de baixar: a pasta “{0}” é criada ao lado do arquivo do projeto.": "Save the Premiere project before downloading: the “{0}” folder is created next to the project file.",
         "Os downloads vão para a pasta “{0}”, ao lado do arquivo do projeto aberto no Premiere.": "Downloads go to the “{0}” folder, next to the project file open in Premiere.",
         "Downloads": "Downloads",
-        "“{0}” baixado. Agora é só arrastar.": "“{0}” downloaded. Now you can drag it.",
-        "{0} arquivos baixados. Agora é só arrastar.": "{0} files downloaded. Now you can drag them.",
         "{0} s": "{0} s",
         "{0} min": "{0} min",
         "{0} h": "{0} h",

@@ -493,14 +493,8 @@
         stopHover();
         app.hideMenu();
         var it = state.items[+el.dataset.i];
-        var files = (state.selected[keyOf(it)] ? selectedFiles() : [it]).map(function (f) { return f.local || f; });
-        // Os dados do arrasto precisam estar prontos agora e o Premiere só aceita arquivo no disco.
-        if (files.some(function (f) { return f.online; })) {
-            e.preventDefault();
-            app.downloadForDrag(files.filter(function (f) { return f.online; }));
-            return;
-        }
-        files = files.filter(app.allowedFile);
+        if (it.online) { e.preventDefault(); return; }   // item online só entra pelo Adicionar
+        var files = (state.selected[keyOf(it)] ? selectedFiles() : [it]).filter(app.allowedFile);
         if (!files.length) { e.preventDefault(); return; }
         var dt = e.dataTransfer;
         // MOGRT vai como imagem provisória, trocada pelo MOGRT depois de soltar (host.js). E vai sem

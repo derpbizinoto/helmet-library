@@ -250,7 +250,7 @@
             thumb.classList.add("has-img");
         }
         var fav = local && app.isFav(local.path);
-        var el = h("div", { className: "tile online" + (local ? " downloaded" : ""), dataset: { i: i }, draggable: true }, [
+        var el = h("div", { className: "tile online" + (local ? " downloaded" : ""), dataset: { i: i }, draggable: false }, [
             thumb,
             h("div", { className: "tile-foot" }, [
                 h("span", { className: "kind kind-" + f.kind, title: tr(app.KIND_LABEL[f.kind]) }, [icon(kindIcon)]),
@@ -347,17 +347,6 @@
 
     function toggleDownload(it) {
         if (jobs[it.key]) jobs[it.key].token.cancel(); else downloadOne(it);
-    }
-
-    // Arrastou o que ainda não foi baixado: o arquivo tem que estar no disco na hora de arrastar,
-    // então baixa agora e a pessoa arrasta de novo quando terminar.
-    function downloadForDrag(files) {
-        if (L.demo) { app.setStatus(tr("Modo de demonstração: no Premiere o arquivo seria baixado."), "warning"); return; }
-        var name = files[0].title, many = files.length > 1;
-        app.fetchOnline(files, "drag").then(function (local) {
-            if (local.length < files.length) return;   // a barra já mostra o motivo
-            app.setStatus(many ? tr("{0} arquivos baixados. Agora é só arrastar.", local.length) : tr("“{0}” baixado. Agora é só arrastar.", name), "success", true);
-        });
     }
 
     function cancelDownloads() { Object.keys(jobs).forEach(function (k) { jobs[k].token.cancel(); }); }
@@ -476,7 +465,6 @@
     app.onlineTile = onlineTile;
     app.onlineMenu = onlineMenu;
     app.syncProject = syncProject;
-    app.downloadForDrag = downloadForDrag;
     app.toggleDownload = toggleDownload;
     app.cancelDownloads = cancelDownloads;
     app.fetchOnline = fetchOnline;
