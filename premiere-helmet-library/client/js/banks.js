@@ -1,0 +1,83 @@
+// client/js/banks.js — Helmet Library
+// Lista dos bancos online e o que é comum a todos. Cada banco é um conector num arquivo próprio
+// (bank-pixabay.js…) que se registra aqui com HLBanks.add(). Não depende do Premiere nem da tela.
+// Exposto como window.HLBanks.
+//
+// Conector:
+//   id, name, kinds          "pixabay", "Pixabay", ["video", "image"]
+//   needsKey, credentials    ["key"] campos da chave (o rótulo de cada um fica em online-settings.js)
+//   keyPage                  página onde se gera a chave
+//   searchOnEnter            true: só busca ao apertar Enter (banco com limite baixo)
+//   emptySearch              true: aceita busca vazia (mostra os mais populares)
+//   credit                   { text, url } origem mostrada junto dos resultados
+//   hosts                    { api, download, thumb, preview, page } domínios exatos. thumb e preview
+//                            têm que estar na CSP do index.html (há um teste que confere)
+//   search(net, q)           q: { text, kind, lang, cursor, keys, token }
+//                            -> Promise<{ items, total, next, left }>  next: cursor da próxima página ou null
+//   resolve(net, item, opt, q) -> Promise<{ url, headers }> endereço para baixar agora
+//   test(net, keys)          -> Promise (falha se a chave não funcionar)
+//   cacheUntil(now)          (opcional) até quando um resultado pode ficar guardado
+//
+// Item (o mesmo formato em todos):
+//   online: true, key, id, bank, kind, title, author, pageUrl, license: { name, url }, thumb, preview,
+//   options: [{ id, url, ext, size, width, height }] (a melhor primeiro), duration, width, height,
+//   format, peaks
+
+(function () {
+    "use strict";
+
+    var list = [];
+
+    function text(v, max) {
+        return (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max || 200);
+    }
+    function num(v) { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }
+
+    // Confere um item vindo da API: textos limpos e só links dos domínios do banco.
+    // Devolve null se faltar o essencial (id ou arquivo para baixar).
+    function makeItem(net, bank, raw) {
+        var url = function (u, hosts) { return typeof u === "string" && net.isAllowedUrl(u, hosts) ? u : ""; };
+        var id = text(raw.id, 80);
+        if (!/^[\w-]+$/.test(id) || bank.kinds.indexOf(raw.kind) < 0) return null;
+        var options = (raw.options || []).map(function (o) {
+            return { id: text(o.id, 20), url: url(o.url, bank.hosts.download), ext: text(o.ext, 5).toLowerCase(), size: num(o.size), width: num(o.width), height: num(o.height) };
+        }).filter(function (o) { return o.url; });
+        if (!options.length) return null;
+        var lic = raw.license || {};
+        return {
+            online: true, key: "online:" + bank.id + ":" + raw.kind + ":" + id, id: id, bank: bank.id, kind: raw.kind,
+            title: text(raw.title, 200) || bank.name + " " + id, author: text(raw.author, 100),
+            pageUrl: url(raw.pageUrl, bank.hosts.page),
+            license: { name: text(lic.name, 80), url: /^https:\/\//.test(lic.url || "") ? text(lic.url, 300) : "" },
+            thumb: url(raw.thumb, bank.hosts.thumb), preview: url(raw.preview, bank.hosts.preview),
+            options: options, duration: num(raw.duration), width: num(raw.width), height: num(raw.height),
+            format: text(raw.format, 60),
+            peaks: Array.isArray(raw.peaks) && raw.peaks.length ? raw.peaks : null
+        };
+    }
+
+    // extensão escrita no endereço ("" se não houver)
+    function extOf(url) {
+        var m = /\.([a-z0-9]{2,5})$/i.exec(String(url).split(/[?#]/)[0]);
+        return m ? m[1].toLowerCase() : "";
+    }
+
+    function query(params) {
+        return Object.keys(params).filter(function (k) { return params[k] !== "" && params[k] != null; }).map(function (k) {
+            return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+        }).join("&");
+    }
+
+    window.HLBanks = {
+        add: function (bank) { list.push(bank); },
+        all: function () { return list.slice(); },
+        get: function (id) { return list.filter(function (b) { return b.id === id; })[0] || null; },
+        // tem tudo o que precisa para buscar?
+        ready: function (bank, keys) {
+            return !bank.needsKey || bank.credentials.every(function (c) { return !!keys[c]; });
+        },
+        makeItem: makeItem,
+        extOf: extOf,
+        query: query
+    };
+})();

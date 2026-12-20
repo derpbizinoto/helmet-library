@@ -37,6 +37,7 @@
         settings: $("settingsModal"), cacheHint: $("cacheHint"), cacheSize: $("cacheSize"), btnClearCache: $("btnClearCache"),
         setUseBin: $("setUseBin"), setMirror: $("setMirror"), setDblClick: $("setDblClick"),
         setAutoplay: $("setAutoplay"), setUnknown: $("setUnknown"), langSelect: $("langSelect"), versionNote: $("versionNote"),
+        bankSettings: $("bankSettings"),
         ask: $("askModal"), askTitle: $("askTitle"), askText: $("askText"), askInput: $("askInput"),
         askOk: $("askOk"), askCancel: $("askCancel")
     };

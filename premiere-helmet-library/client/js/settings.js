@@ -29,6 +29,7 @@
     function updateTexts() {
         els.versionNote.textContent = tr("Helmet Library {0}  ·  configuração em {1}", CLIENT_VERSION, L.demo ? "%APPDATA%\\Helmet Library" : L.appDataDir());
         updateCacheInfo();
+        app.renderBankSettings();
     }
 
     function updateMirrorState() {

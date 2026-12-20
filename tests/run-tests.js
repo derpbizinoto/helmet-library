@@ -290,7 +290,7 @@ function panelSources() {
 }
 
 // arquivos da interface (os que rodam na tela, fora a parte Node de library.js)
-const UI_FILES = ["app.js", "tree.js", "grid.js", "host.js", "libraries.js", "menus.js", "settings.js", "main.js"];
+const UI_FILES = ["app.js", "tree.js", "grid.js", "host.js", "libraries.js", "menus.js", "online.js", "online-settings.js", "settings.js", "main.js"];
 
 test("robustez: navegar e gerar previews não usa leitura síncrona do disco", () => {
     const src = panelSources();
@@ -1066,6 +1066,8 @@ test("idioma: seletor nas Configurações, index.html em inglês por padrão", (
     assert.ok(/HLI18n\.setLang\(els\.langSelect\.value\)/.test(read("client/js/settings.js")));
     assert.ok(/HLI18n\.onChange\(/.test(read("client/js/main.js")), "a tela é refeita ao trocar");
 });
+
+require("./online-tests")({ test, loadPanel, tmpDir, read, eq });
 
 // ---------------------------------------------------------------------------
 // Execução

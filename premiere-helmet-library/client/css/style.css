@@ -736,3 +736,13 @@ input, textarea { user-select: text; }
 .player.narrow .pitch-row { order: 10; width: 100%; padding-left: 4px; }
 @media (max-width: 720px) { .player.narrow .pitch-row { display: flex; } }
 .player.narrow:not(.audio) .pitch-row { display: none; }
+
+/* ---------- bancos online ---------- */
+.bank-row { margin-bottom: var(--space-3); }
+.bank-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.bank-key { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.bank-key .input { flex: 1; min-width: 130px; height: 28px; font-size: 12px; }
+.bank-note { margin: 6px 0 0; }
+.bank-note.success { color: var(--color-success); }
+.bank-note.warning { color: var(--color-warning); }
+.bank-note.error { color: var(--color-danger); }
