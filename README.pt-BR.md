@@ -2,11 +2,11 @@
 
 [English](README.md) · **Português**
 
-Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer.
+Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer. Também busca em bancos online gratuitos (Pixabay, Coverr e Openverse).
 
 Usa a mesma identidade visual do Helmet DL e do Helmet Cutter: tema Clássico (Violet Terminal com degradês sutis), Geo em caixa alta no nome e Roboto no resto.
 
-Versão atual: **1.2.0** (o que mudou está no [CHANGELOG.md](CHANGELOG.md)). Testada como referência no Premiere Pro 26.x no Windows.
+Versão atual: **1.3.0** (o que mudou está no [CHANGELOG.md](CHANGELOG.md)). Testada como referência no Premiere Pro 26.x no Windows.
 
 Grátis e de código aberto ([licença MIT](LICENSE)).
 
@@ -56,6 +56,23 @@ Clique em **Adicionar pasta** (embaixo, na barra da esquerda) e escolha uma past
 
 Atalhos: setas para navegar, Ctrl+clique e Shift+clique para selecionar vários, Ctrl+A, Espaço toca e pausa, Ctrl+F vai para a busca, Backspace volta para a pasta de cima, Esc limpa a busca (ou a seleção).
 
+### Bancos online
+
+A seção **Online** da barra lateral busca em sites de assets gratuitos sem sair do Premiere:
+
+| Banco | O que tem | Chave | Limite |
+|---|---|---|---|
+| [Pixabay](https://pixabay.com/) | vídeos e imagens | gratuita, obrigatória | informado pelo site |
+| [Coverr](https://coverr.co/) | vídeos e músicas (só os gratuitos) | gratuita, obrigatória | 50 pedidos por hora |
+| [Openverse](https://openverse.org/) | efeitos sonoros e áudios do Freesound (só CC0, domínio público e CC BY) | opcional | 10 buscas por dia sem credencial |
+
+- **Chave:** cada pessoa usa a sua. Em **Configurações › Bancos online**, clique em **Onde conseguir a chave**, cole e clique em **Testar**.
+- **Busca:** o Pixabay busca quando você para de digitar ou aperta Enter; o Coverr e o Openverse só com **Enter**, para poupar o limite. Os resultados ficam guardados por até 24 horas, então repetir uma busca não gasta o limite.
+- **Prévia:** clique num card para tocar direto da internet, sem baixar.
+- **Adicionar:** **Adicionar**, Enter ou duplo clique baixa o arquivo e coloca na timeline; **Só no projeto** baixa e importa. O botão do card só baixa (clicar de novo cancela). Cards online não são arrastáveis: depois de baixado, o arquivo pode ser arrastado pela biblioteca **Downloads**.
+- **Onde ficam os arquivos:** numa pasta **Helmet Library** ao lado do `.prproj` aberto, com uma subpasta por banco. O projeto precisa ter sido salvo ao menos uma vez. A pasta aparece como a biblioteca **Downloads** e acompanha o projeto aberto; cada projeto guarda a própria cópia. O que já está lá não é baixado de novo.
+- **Créditos:** autor, página e licença de cada download ficam em `.helmet-creditos.json` (oculto, na mesma pasta). No clique direito há **Abrir página de origem** e **Copiar créditos**. Nos áudios CC BY, dar o crédito ao autor é **obrigatório**. Confira a licença de cada site antes de publicar.
+
 ### Formatos
 
 | Tipo | Com preview | Sem preview (aparecem com ícone e podem ser adicionados) |
@@ -76,6 +93,7 @@ Com "Mostrar outros arquivos" ligado nas configurações, a grade lista também 
   - *Limpar previews*: pede confirmação, mostra quantos arquivos e quanto espaço, e apaga só os arquivos de preview criados pela extensão (seus vídeos, sons e imagens nunca são tocados). Os previews são refeitos quando as pastas forem abertas de novo.
 - **Importar numa bin "Helmet Library"** e **Recriar as pastas como bins** (ex.: `Helmet Library › SFX › Whooshes`). O mesmo arquivo nunca é importado duas vezes: se já estiver na bin, ele é reaproveitado.
 - **Duplo clique:** escolhe entre adicionar na timeline e importar só no projeto.
+- **Bancos online:** as chaves de cada site (veja [Bancos online](#bancos-online)).
 - **Tocar ao selecionar** e **Mostrar outros arquivos**.
 - **Language / Idioma:** o painel abre em inglês; escolha *Português (Brasil)* para trocar. Vale na hora e fica salvo.
 
@@ -87,6 +105,10 @@ As pastas são vigiadas: arquivos novos aparecem sozinhos (o botão de atualizar
 - Cada gravação é feita num arquivo temporário e só depois troca o original (uma queda de energia não deixa o arquivo pela metade), e a versão anterior fica guardada em `config.json.bak`.
 - Se o `config.json` estragar, o painel avisa, guarda o arquivo estragado como `config.corrompido-<data>.json` (nada é apagado) e recupera o backup. Sem backup, começa vazio.
 - Se não der para salvar (disco cheio, sem permissão), aparece um aviso na barra de baixo.
+
+- As chaves dos bancos online ficam em `%APPDATA%\Helmet Library\chaves.json`, separadas das configurações e do backup. São guardadas em **texto simples**: não compartilhe esse arquivo. **Remover**, nas configurações, apaga a chave.
+- As buscas guardadas ficam em `%LOCALAPPDATA%\Helmet Library\online` e nunca contêm as suas chaves.
+- O painel só acessa a internet quando você usa a seção Online ou testa uma chave, e só fala com os sites acima.
 
 ## HD externo, pasta de rede e bibliotecas grandes
 
@@ -101,6 +123,8 @@ As pastas são vigiadas: arquivos novos aparecem sozinhos (o botão de atualizar
 - **Duração do MOGRT:** o espaço livre na trilha é conferido em 1 s a partir da agulha, porque a duração do template só é conhecida depois de inserido.
 - **Áudio acima de 300 MB:** não ganha forma de onda e toca pelo player simples, sem Pitch e Reverse (decodificar o arquivo inteiro pesaria demais na memória).
 - **Vídeo com trilhas desencontradas:** um vídeo precisa de V e A livres com o mesmo número. Exemplo: numa sequência com só V1/A1, com a agulha parada, adicionar dois áudios (o segundo cria a A2) e depois um vídeo dá "Não há trilha livre na posição da agulha", porque a extensão cria V2/A3 e procura o par V2/A2. Para contornar, mova a agulha ou crie uma trilha de vídeo à mão. Comportamento antigo, mantido de propósito nesta versão (item P1 da `AUDITORIA.md`).
+- **Prévias online:** às vezes o Pixabay responde por alguns minutos que um vídeo não existe. O painel tenta os outros tamanhos; se nenhum abrir, clique no card de novo mais tarde.
+- **Qualidade dos áudios online:** o Openverse entrega a prévia em MP3 do Freesound, não o original. No Coverr, o painel baixa o WAV quando ele está disponível e o MP3 quando não está.
 - **Assinatura:** a extensão ainda não é assinada (`.zxp`), por isso o instalador liga o `PlayerDebugMode`.
 
 ## Estrutura
@@ -108,7 +132,7 @@ As pastas são vigiadas: arquivos novos aparecem sozinhos (o botão de atualizar
 ```
 premiere-helmet-library/
   CSXS/manifest.xml        manifesto CEP (Node ligado: --enable-nodejs e --mixed-context)
-  client/index.html        painel (com Content-Security-Policy: nada de script embutido nem da internet)
+  client/index.html        painel (com Content-Security-Policy: nada de script embutido nem da internet; imagem e mídia da internet só dos domínios listados)
   client/css/style.css     identidade Violet Terminal
   client/js/
     config.js              versão, tipos de arquivo, padrões, limites e tempos; HL.log / HL.warn
@@ -123,6 +147,13 @@ premiere-helmet-library/
     grid.js                grade: listagem, cards, seleção, teclado, arrastar
     host.js                adicionar ao Premiere
     libraries.js           bibliotecas: adicionar, remover, vigiar, desconectadas, limpar previews
+    net.js                 rede: só https, domínios permitidos, limites, downloads (sem tela nem Premiere)
+    online-store.js        chaves e buscas guardadas
+    banks.js               registro dos bancos online e o formato comum dos itens
+    bank-pixabay.js, bank-coverr.js, bank-openverse.js   um conector por banco
+    downloads.js           downloads na pasta do projeto e créditos
+    online.js              seção Online: busca, cards, downloads
+    online-settings.js     Configurações › Bancos online
     menus.js               menus de clique direito e diálogo de confirmação
     settings.js            janela de configurações
     main.js                barra superior e início do painel
@@ -145,7 +176,7 @@ Precisa do [Node.js](https://nodejs.org). Na pasta do projeto:
 node tests/run-tests.js
 ```
 
-Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
+Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). Os bancos online (`tests/online-tests.js`) usam respostas simuladas: sem internet e sem chaves reais. O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
 
 ### Gerar o pacote
 
@@ -161,7 +192,9 @@ Gera `dist\HelmetLibrary-<versão>.zip` com a extensão, o `instalar.bat`, o `Ad
 - Tudo que vai para o Premiere passa pelo `bridge.js` em JSON; o `index.jsx` responde sempre `{ ok, data, error }`.
 - Programas do Windows (Explorer, `attrib`) são chamados pelo caminho completo, com argumentos em lista, sem prompt de comando.
 - Atalhos (links) só são seguidos se apontarem para dentro da mesma biblioteca; a pasta de previews nunca pode ser um atalho.
-- Nada de `eval`, de `innerHTML` com dados ou de arquivos da internet.
+- Nada de `eval`, de `innerHTML` com dados ou de scripts da internet.
+- Rede só pelo `net.js`: https, domínios exatos por banco (conferidos em cada redirecionamento) e limites de tempo, tamanho e redirecionamentos. Um domínio novo de prévia entra também na CSP do `index.html`; os testes exigem que as duas listas batam.
+- Chaves nunca vão para registro, mensagem de erro, busca guardada ou git.
 - **Textos:** escritos em português dentro de `tr("…")` (ou `N("…")` para frases guardadas, mostradas
   depois com `tr()`/`trMsg()`); a tradução para o inglês fica no dicionário `EN` de `client/js/i18n.js`.
   As mensagens do `host/index.jsx` continuam em português e o painel traduz ao receber. Frase nova sem tradução

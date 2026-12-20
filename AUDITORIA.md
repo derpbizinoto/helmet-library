@@ -416,3 +416,43 @@ O que ficou diferente do Composer, de propósito:
   do MOGRT no tamanho da sequência, agrupar com `doCommand`) dependem dos MOGRTs e do plugin deles.
 - A trilha de áudio do MOGRT é a primeira livre no tempo dele (o Composer usa a do áudio do
   `.mhbricks`, que o PNG não tem).
+
+---
+
+## 9. Bancos online — versão 1.3.0
+
+Data: 20/12/2026. A extensão passou a acessar a internet; a frase da seção 1 ("não há internet nem
+senhas") vale até a 1.2.0.
+
+### O que mudou na superfície de ataque
+
+| Risco | Proteção | Onde |
+|---|---|---|
+| Resposta ou link levar a outro site | Só https, sem porta nem usuário na URL; lista exata de domínios por banco, conferida em cada redirecionamento (no máximo 5) | `net.js`, `bank-*.js` |
+| Conteúdo da internet virar código (o painel tem Node) | `script-src` e `connect-src` iguais aos de antes; só `img-src` e `media-src` ganharam os domínios exatos de miniatura e prévia; textos das APIs só por `textContent` | `index.html`, `online.js` |
+| Baixar um programa ou arquivo perigoso | Content-Type e extensão conferidos contra `HL.TYPES`; nome limpo para o Windows; grava como `.helmet.part` e só renomeia no fim; nunca fora da pasta | `downloads.js` |
+| Encher memória ou disco, ou travar | Limites: resposta de 8 MB, arquivo de 4 GB, 20 s sem receber nada, 30 s por busca | `config.js` (`ONLINE`) |
+| Vazar a chave | Arquivo próprio (`chaves.json`), fora do `config.json` e do `.bak`; os erros só levam um código, nunca a URL; a chave não segue para outro domínio; busca que traga a chave num link (mesmo dentro de um token) não é guardada | `online-store.js`, `net.js` |
+| Link externo abrir algo indevido | Abre no navegador padrão, só https e domínio do banco | `online.js` |
+
+O `allowedFile` não foi afrouxado: os downloads entram por serem de uma biblioteca comum. No
+`host/index.jsx` mudou só a versão; o caminho do projeto é lido por uma expressão fixa do `bridge.js`.
+
+### Testes
+
+- Automáticos (73, sem internet nem chave real): redirecionamento para outro domínio, http, limites,
+  cancelamento, arquivo cortado, tipo errado, nomes difíceis, 429, chave fora de erros e das buscas
+  guardadas, e a CSP igual à lista dos conectores.
+- Na internet: chave inválida recusada nos três bancos; busca e download reais no Openverse.
+- No Premiere: testado e aprovado pelo usuário com os três bancos.
+
+### Pontos conhecidos
+
+- **`chaves.json` é texto simples:** outro programa do mesmo usuário do Windows consegue ler. São chaves
+  gratuitas e fáceis de trocar.
+- **A chave do Pixabay vai na URL** (exigência da API), sempre por https.
+- **Pixabay:** às vezes responde 404 por até 5 minutos para um vídeo que existe; o player tenta os outros tamanhos.
+- **Coverr:** um link vencido entrega o vídeo com marca d'água, sem erro; por isso cada download pede um
+  link novo. O WAV original respondeu 404 nos seis endereços públicos testados; nesse caso vai o MP3.
+- **Openverse:** só a fonte Freesound, em MP3 de prévia. As outras usam domínios variados ou formatos
+  que o Premiere não importa.

@@ -1,5 +1,21 @@
 # Changelog — Helmet Library
 
+## 1.3.0 — 2026-12-20 · bancos online
+
+- ★ **Seção Online na barra lateral:** busca no **Pixabay** (vídeos e imagens), no **Coverr** (vídeos e
+  músicas) e no **Openverse** (efeitos sonoros e áudios do Freesound), com prévia direto da internet.
+- **Adicionar**, Enter ou duplo clique baixa o arquivo e já coloca na timeline. Dá para acompanhar e
+  cancelar o download, e o que já foi baixado fica marcado e não é baixado de novo.
+- Os downloads vão para a pasta **Helmet Library**, ao lado do projeto aberto, como no Helmet DL. Ela
+  aparece como a biblioteca **Downloads**. O projeto precisa estar salvo.
+- Cards online não são arrastáveis; depois de baixado, o arquivo pode ser arrastado pela biblioteca Downloads.
+- **Créditos** de cada download guardados (autor, página e licença), com **Abrir página de origem** e
+  **Copiar créditos** no clique direito.
+- **Configurações › Bancos online:** cada pessoa usa as próprias chaves gratuitas, guardadas só no
+  computador. O Openverse funciona sem chave, com 10 buscas por dia.
+- **Segurança:** só https e só os domínios de cada banco; scripts da internet continuam bloqueados.
+- Bibliotecas locais, o arrastar e os MOGRTs funcionam como antes.
+
 ## 1.2.0 — 2026-11-20 · inglês
 
 - ★ O painel agora tem inglês e português. **Inglês é o idioma padrão**; para trocar, abra as
