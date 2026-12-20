@@ -616,10 +616,13 @@
 
     var watchers = {};
 
+    // onChange(pasta vigiada, [pastas que mudaram], structure). structure: algo foi criado, apagado ou
+    // renomeado. Sem isso pode ter sido só uma leitura: o Windows avisa "change" quando grava a data
+    // do último acesso, o que acontece ao abrir o preview de um arquivo.
     function watch(dir, onChange) {
         unwatch(dir);
         var timer = null;
-        var changed = {};
+        var changed = {}, structure = false;
         try {
             watchers[dir] = fs.watch(dir, { recursive: true, persistent: false }, function (evt, name) {
                 if (name && String(name).indexOf(CACHE_DIR_NAME) >= 0) return;
@@ -629,11 +632,13 @@
                 if (base && (isHidden(base) || HL.WATCH_IGNORE.test(base))) return;
                 var sub = name ? path.dirname(path.join(dir, String(name))) : dir;
                 changed[sub] = true;
+                if (evt !== "change" || !name) structure = true;
                 clearTimeout(timer);
                 timer = setTimeout(function () {
-                    var list = Object.keys(changed);
+                    var list = Object.keys(changed), str = structure;
                     changed = {};
-                    onChange(dir, list);
+                    structure = false;
+                    onChange(dir, list, str);
                 }, HL.WATCH_DELAY_MS);
             });
             watchers[dir].on("error", function () { unwatch(dir); });

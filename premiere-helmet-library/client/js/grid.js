@@ -82,7 +82,8 @@
         });
     }
 
-    function loadItems(scrollTop) {
+    // quiet: releitura automática, sem escurecer a grade (senão ela pisca)
+    function loadItems(scrollTop, quiet) {
         // durante um arraste, recriar os cards cancela o drag: deixa para depois
         if (state.dragging && !scrollTop) { state.reloadAfterDrag = true; return Promise.resolve(); }
         var token = ++state.token;
@@ -90,7 +91,7 @@
         if (isOnlineView()) return app.loadOnline(scrollTop);   // itens online: online.js
         app.stopOnline();
         var q = searchText();
-        els.gridWrap.classList.add("loading");
+        if (!quiet) els.gridWrap.classList.add("loading");
         var work;
 
         if (!v) {
@@ -549,7 +550,7 @@
         // aceitava parte do arquivo), então ele só vai para o console, para depuração.
         HL.log("dragend", { dropEffect: effect, outside: outside, x: e.clientX, y: e.clientY });
         setStatus(defaultStatus());
-        if (state.reloadAfterDrag) { state.reloadAfterDrag = false; loadItems(false); }
+        if (state.reloadAfterDrag) { state.reloadAfterDrag = false; loadItems(false, true); }
     });
 
     // arrastar de volta para dentro do próprio painel não faz nada

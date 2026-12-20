@@ -202,6 +202,27 @@ test("pastas: tipos, ocultos e ordem natural", async () => {
     assert.ok(all.files.some((f) => f.name === "notas.txt" && f.kind === "unknown"));
 });
 
+test("vigia: ler um arquivo não conta como mudança na estrutura; criar um arquivo conta", async () => {
+    const dir = tmpDir("vigia"), file = path.join(dir, "a.mp3"), old = new Date(Date.now() - 3 * 864e5);
+    fs.writeFileSync(file, "som");
+    fs.utimesSync(file, old, old);
+    const L = loadPanel(["client/js/library.js"]).HLLibrary;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await wait(300);
+    const calls = [];
+    L.watch(dir, (root, dirs, structure) => calls.push(structure));
+    try {
+        await wait(200);
+        fs.readFileSync(file);   // pode avisar ou não, conforme o Windows grave a data de acesso
+        await wait(1100);
+        assert.ok(calls.every((s) => s === false), "leitura");
+        calls.length = 0;
+        fs.writeFileSync(path.join(dir, "b.mp3"), "som");
+        await wait(1100);
+        eq(calls, [true], "arquivo novo");
+    } finally { L.unwatch(dir); }
+});
+
 test("pastas: atalho para dentro da biblioteca é seguido; para fora, ignorado", async () => {
     const L = loadLibrary(tmpDir("cfg"));
     const lib = tmpDir("lib");

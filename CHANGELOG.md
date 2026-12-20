@@ -14,6 +14,7 @@
 - **Configurações › Bancos online:** cada pessoa usa as próprias chaves gratuitas, guardadas só no
   computador. O Openverse funciona sem chave, com 10 buscas por dia.
 - **Segurança:** só https e só os domínios de cada banco; scripts da internet continuam bloqueados.
+- **Corrigido:** a grade piscava pouco depois de abrir o preview de um arquivo local.
 - Bibliotecas locais, o arrastar e os MOGRTs funcionam como antes.
 
 ## 1.2.0 — 2026-11-20 · inglês

@@ -111,20 +111,21 @@
     }
 
     function watchLib(lib) {
-        L.watch(lib.path, function (root, changedDirs) {
+        L.watch(lib.path, function (root, changedDirs, structure) {
             changedDirs.forEach(function (d) {
+                app.forgetWalk(d);
+                if (!structure) return;
                 delete state.dirCache[d];
                 delete state.dirCache[L.path.dirname(d)];
-                app.forgetWalk(d);
             });
-            app.renderTree();
+            if (structure) app.renderTree();
             var v = state.view;
             if (!v) return;
             if (v.type === "online") { app.loadItems(false); return; }   // confere de novo o que já foi baixado
             var affects = v.type === "favorites" || changedDirs.some(function (d) {
                 return L.samePath(d, v.path) || ((cfg.includeSub || searchText()) && L.isInside(d, v.path));
             });
-            if (affects) app.loadItems(false);
+            if (affects) app.loadItems(false, true);
         });
     }
 
