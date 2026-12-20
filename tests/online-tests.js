@@ -192,6 +192,7 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         assert.strictEqual(s.https.calls.length, 1, "já baixado");
         const c = await s.dl.credit([s.root], r.path);
         eq([c.bank, c.id, c.title, c.author, c.pageUrl, c.license, c.licenseUrl, c.file], ["Pixabay", "7", "Flor", "Ana", "https://pixabay.com/videos/id-7/", "L", "https://pixabay.com/l", "Pixabay/Flor 7.mp4"]);
+        assert.strictEqual(s.ctx.HLBanks.creditText(c), "“Flor” por Ana, Pixabay (https://pixabay.com/videos/id-7/). L (https://pixabay.com/l)");
         assert.ok(!fs.readFileSync(path.join(s.root, ".helmet-creditos.json"), "utf8").includes(FAKE_KEY));
         fs.unlinkSync(r.path);
         assert.strictEqual(await s.dl.find([s.root], s.item()), null, "apagado pelo usuário: pode baixar de novo");

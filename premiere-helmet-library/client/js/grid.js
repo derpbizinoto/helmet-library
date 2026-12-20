@@ -493,7 +493,7 @@
         stopHover();
         app.hideMenu();
         var it = state.items[+el.dataset.i];
-        var files = state.selected[keyOf(it)] ? selectedFiles() : [it];
+        var files = (state.selected[keyOf(it)] ? selectedFiles() : [it]).map(function (f) { return f.local || f; });
         // Os dados do arrasto precisam estar prontos agora e o Premiere só aceita arquivo no disco.
         if (files.some(function (f) { return f.online; })) {
             e.preventDefault();

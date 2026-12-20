@@ -354,8 +354,9 @@
         return files.reduce(function (chain, f) {
             return chain.then(function () {
                 if (stop) return;
-                if (!f.local) app.setStatus(tr("Baixando “{0}”…", f.title), "", true);
-                return download(f).then(function (local) { out.push(local); }, function (err) {
+                var need = !f.local, work = download(f);
+                if (need) app.setStatus(tr("Baixando “{0}”…", f.title), "", true);   // depois de começar: refazer o card troca a frase
+                return work.then(function (local) { out.push(local); }, function (err) {
                     if (err.code === "CANCELLED") stop = true; else failed = onlineError(err, BK.get(f.bank));
                 });
             });
@@ -382,11 +383,52 @@
         ];
         if (one) {
             items.push("-");
-            if (one.local) items.push({ label: tr("Mostrar no Explorer"), icon: "i-folder-open", action: function () { L.reveal(one.local.path); } });
+            if (one.local) items.push({ label: app.isFav(one.local.path) ? tr("Remover dos favoritos") : tr("Favoritar"), icon: "i-star", action: function () {
+                app.toggleFav(one.local.path);
+                app.refreshTile(one.key);
+            } }, { label: tr("Mostrar no Explorer"), icon: "i-folder-open", action: function () { L.reveal(one.local.path); } });
             else if (jobs[one.key]) items.push({ label: tr("Cancelar download"), icon: "i-x", action: function () { toggleDownload(one); } });
             else one.options.forEach(function (o) { items.push({ label: optionLabel(o), icon: "i-download", action: function () { downloadOne(one, o); } }); });
         }
-        app.showMenu(x, y, items);
+        app.showMenu(x, y, items.concat(creditItems(files.map(function (f) {
+            return { bank: BK.get(f.bank).name, title: f.title, author: f.author, pageUrl: f.pageUrl, license: f.license.name, licenseUrl: f.license.url };
+        }))));
+    }
+
+    // ---------- créditos ----------
+
+    function isDownloadPath(file) {
+        return !!dl && app.cfg.onlineDirs.some(function (d) { return L.isInside(file, d); });
+    }
+
+    function creditsOf(files) {
+        return Promise.all(files.map(function (f) { return dl.credit(app.cfg.onlineDirs, f.path); })).then(function (list) { return list.filter(Boolean); });
+    }
+
+    // Itens de menu "Abrir página de origem" e "Copiar créditos".
+    function creditItems(credits) {
+        if (!credits.length) return [];
+        var one = credits.length === 1 ? credits[0] : null;
+        var bank = one && BK.all().filter(function (b) { return b.name === one.bank; })[0];
+        return [
+            "-",
+            { label: tr("Abrir página de origem"), icon: "i-globe", disabled: !(bank && one.pageUrl), action: function () { openLink(one.pageUrl, bank.hosts.page); } },
+            { label: tr("Copiar créditos"), icon: "i-file", action: function () {
+                var ok = copyText(credits.map(BK.creditText).join("\r\n"));
+                app.setStatus(ok ? tr("Créditos copiados.") : tr("Não deu para copiar os créditos."), ok ? "success" : "error");
+            } }
+        ];
+    }
+
+    function copyText(text) {
+        var box = h("textarea", { value: text, className: "copy-box" });
+        document.body.appendChild(box);
+        box.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { HL.log("copiar falhou", e); }
+        document.body.removeChild(box);
+        els.gridWrap.focus();
+        return ok;
     }
 
     // sobras de downloads interrompidos (Premiere fechado no meio)
@@ -412,4 +454,7 @@
     app.toggleDownload = toggleDownload;
     app.cancelDownloads = cancelDownloads;
     app.fetchOnline = fetchOnline;
+    app.isDownloadPath = isDownloadPath;
+    app.creditsOf = creditsOf;
+    app.creditItems = creditItems;
 })(window.HLApp);

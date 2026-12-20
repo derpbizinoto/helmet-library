@@ -39,7 +39,7 @@
         if (files[0].online) { app.onlineMenu(x, y, files); return; }
         var one = files.length === 1 ? files[0] : null;
         var fav = one && isFav(one.path);
-        showMenu(x, y, [
+        var items = [
             { label: files.length > 1 ? tr("Adicionar {0} na timeline", files.length) : tr("Adicionar na timeline"), icon: "i-timeline", action: function () { app.addFiles(files, true); } },
             { label: tr("Importar só no projeto"), icon: "i-download", action: function () { app.addFiles(files, false); } },
             "-",
@@ -55,7 +55,10 @@
                 var cur = PL.currentFile();
                 if (cur && files.some(function (f) { return f.path === cur.path; })) P.get(cur, true).then(function (r) { PL.load(cur, r, false); });
             } }
-        ]);
+        ];
+        // arquivo baixado de um banco online: página de origem e créditos no fim do menu
+        if (!files.some(function (f) { return app.isDownloadPath(f.path); })) { showMenu(x, y, items); return; }
+        app.creditsOf(files).then(function (credits) { showMenu(x, y, items.concat(app.creditItems(credits))); });
     }
 
     function folderMenu(x, y, dir, lib) {

@@ -73,6 +73,11 @@
         add: function (bank) { list.push(bank); },
         all: function () { return list.slice(); },
         get: function (id) { return list.filter(function (b) { return b.id === id; })[0] || null; },
+        // Uma linha de créditos: “Título” por Autor, via Pixabay (página). Licença (link).
+        creditText: function (c) {
+            function link(text, url) { return text && url ? text + " (" + url + ")" : text || url || ""; }
+            return "“" + c.title + "”" + (c.author ? tr(" por {0}", c.author) : "") + ", " + link(c.bank, c.pageUrl) + ". " + link(c.license, c.licenseUrl);
+        },
         // tem tudo o que precisa para buscar?
         ready: function (bank, keys) {
             return !bank.needsKey || bank.credentials.every(function (c) { return !!keys[c]; });
