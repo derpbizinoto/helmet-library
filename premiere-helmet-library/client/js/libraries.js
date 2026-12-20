@@ -12,12 +12,11 @@
     // bibliotecas
     // ======================================================================
 
-    function pickFolder(title) {
-        title = title || tr("Escolha a pasta da biblioteca");
+    function pickFolder() {
         if (!window.cep || !window.cep.fs) return null;
         var r = window.cep.fs.showOpenDialogEx ?
-            window.cep.fs.showOpenDialogEx(false, true, title, "") :
-            window.cep.fs.showOpenDialog(false, true, title, "");
+            window.cep.fs.showOpenDialogEx(false, true, tr("Escolha a pasta da biblioteca"), "") :
+            window.cep.fs.showOpenDialog(false, true, tr("Escolha a pasta da biblioteca"), "");
         if (!r || r.err || !r.data || !r.data.length) return null;
         return r.data[0];
     }
@@ -48,11 +47,40 @@
         return lib;
     }
 
+    // A pasta de downloads do projeto aberto é UMA biblioteca normal, que muda de pasta quando o
+    // projeto muda (assim allowedFile, previews, favoritos, bins e vigia funcionam sem exceção).
+    function useProjectLibrary(dir) {
+        var lib = cfg.libraries.filter(function (x) { return x.id === cfg.projectLibrary; })[0];
+        if (lib && L.samePath(lib.path, dir)) return;
+        var same = cfg.libraries.filter(function (x) { return L.samePath(x.path, dir); })[0];
+        if (same) {   // a pessoa já tinha adicionado esta pasta
+            if (lib) dropLibrary(lib);
+            cfg.projectLibrary = "";
+        } else if (lib) {
+            var old = lib.path, v = state.view;
+            L.unwatch(old);
+            lib.path = dir;
+            watchLib(lib);
+            if (v && v.type === "folder" && L.isInside(v.path, old)) app.openView({ type: "folder", path: dir });
+        } else {
+            lib = registerLibrary(dir);
+            lib.name = tr("Downloads");
+            cfg.projectLibrary = lib.id;
+        }
+        cfg.onlineDirs = [dir].concat(cfg.onlineDirs.filter(function (d) { return !L.samePath(d, dir); })).slice(0, 10);
+        save();
+        app.renderTree();
+    }
+
+    function dropLibrary(lib) {
+        L.unwatch(lib.path);
+        cfg.libraries = cfg.libraries.filter(function (x) { return x.id !== lib.id; });
+    }
+
     function removeLibrary(lib) {
         app.ask(tr("Remover biblioteca"), tr("Remover “{0}” da extensão? Os arquivos no computador não são apagados.", lib.name), null, tr("Remover")).then(function (ok) {
             if (!ok) return;
-            L.unwatch(lib.path);
-            cfg.libraries = cfg.libraries.filter(function (x) { return x.id !== lib.id; });
+            dropLibrary(lib);
             save();
             app.renderTree();
             if (state.view && state.view.type === "folder" && L.isInside(state.view.path, lib.path)) {
@@ -169,8 +197,7 @@
 
     // ---------- usado pelos outros arquivos ----------
 
-    app.pickFolder = pickFolder;
-    app.registerLibrary = registerLibrary;
+    app.useProjectLibrary = useProjectLibrary;
     app.addLibrary = addLibrary;
     app.removeLibrary = removeLibrary;
     app.renameLibrary = renameLibrary;

@@ -39,10 +39,12 @@
         DISK: N("{0}: não deu para gravar o arquivo (disco cheio, sem permissão ou desconectado).")
     };
     ERRORS.REDIRECTS = ERRORS.HOST;
+    ERRORS.HTTP = N("{0}: o site não entregou o arquivo ou a busca agora. Tente de novo em alguns minutos.");
 
     // Só usa o código do erro: o texto dele nunca vai para a tela (nem teria a chave).
     function onlineError(err, bank) {
         var code = err && err.code;
+        if (code === "NOPROJECT") return tr("Salve o projeto do Premiere antes de baixar: a pasta “{0}” é criada ao lado do arquivo do projeto.", HL.ONLINE.FOLDER_NAME);
         if (code === "RATE") {
             return err.retryAfter != null ? tr("{0}: limite de buscas atingido. Tente de novo em {1}.", bank.name, waitText(err.retryAfter))
                 : tr("{0}: limite de buscas atingido. Tente de novo mais tarde.", bank.name);
@@ -94,7 +96,7 @@
 
     // Uma página de resultados: guardada (24 horas) ou da API.
     function fetchPage(bank, c, cacheOnly) {
-        var id = [bank.id, c.kind, c.lang, c.text.toLowerCase(), JSON.stringify(c.next || null)].join("|");
+        var id = ["v2", bank.id, c.kind, c.lang, c.text.toLowerCase(), JSON.stringify(c.next || null)].join("|");
         return store.getCache(id).then(function (hit) {
             if (hit && Array.isArray(hit.items)) return hit;
             if (cacheOnly) return null;
@@ -114,7 +116,7 @@
     // Anota em item.local o arquivo já baixado. Promise<[chaves que mudaram]>
     function markLocal(items) {
         if (!dl) return Promise.resolve([]);
-        var roots = app.cfg.onlineDirs;
+        var roots = curDir ? [curDir] : [];   // só a do projeto atual: cada projeto tem a sua cópia
         return Promise.all(items.map(function (it) {
             return dl.find(roots, it).then(function (file) {
                 return file && L.libraryOf(app.cfg, file) ? L.fileEntry(file) : null;
@@ -270,23 +272,35 @@
     }
 
     // ---------- pasta de downloads ----------
+    // "Helmet Library" ao lado do .prproj aberto, como no Helmet DL.
 
-    // Escolhe a pasta e registra como biblioteca normal (assim allowedFile, previews, favoritos,
-    // bins e vigia funcionam sem exceção). Devolve a pasta, ou null se a pessoa desistir.
-    function chooseDownloadDir() {
-        if (L.demo) { app.setStatus(tr("Modo de demonstração: no Premiere abre o seletor de pastas."), "warning"); return null; }
-        var dir = app.pickFolder(tr("Escolha a pasta dos downloads"));
-        if (!dir) return null;
-        dir = L.path.resolve(dir);
-        app.registerLibrary(dir);
-        app.cfg.onlineDirs = [dir].concat(app.cfg.onlineDirs.filter(function (d) { return !L.samePath(d, dir); })).slice(0, 10);
-        app.save();
-        return dir;
+    var curDir = "";   // a do projeto aberto, mesmo que ainda não exista ("" se ele nunca foi salvo)
+
+    function projectDir() {
+        return HLBridge.projectPath().then(function (p) { return window.HLDownloads.projectDir(L.path, p, HL.ONLINE.FOLDER_NAME); });
     }
 
     function downloadDir() {
-        var dir = app.cfg.onlineDirs[0];
-        return Promise.resolve(dir && L.libraryOf(app.cfg, dir) ? dir : chooseDownloadDir());
+        return projectDir().then(function (dir) {
+            if (!dir) throw window.HLNet.error("NOPROJECT");
+            return dl.prepare(dir);
+        }).then(function (dir) { curDir = dir; app.useProjectLibrary(dir); return dir; });
+    }
+
+    // Trocou de projeto: a biblioteca de downloads passa para a pasta dele, se já existir.
+    // (nada é criado aqui; a pasta só nasce no primeiro download)
+    function syncProject() {
+        if (!dl || !app.inCEP || Object.keys(jobs).length) return Promise.resolve();
+        return projectDir().then(function (dir) {
+            if (dir === curDir || Object.keys(jobs).length) return;
+            curDir = dir;
+            return (dir ? L.existsAsync(dir) : Promise.resolve(false)).then(function (ok) {
+                var now = app.cfg.onlineDirs[0];
+                if (ok && !(now && L.samePath(now, dir))) app.useProjectLibrary(dir);
+                if (ok) dl.cleanParts(dir, BK.all());
+                if (app.isOnlineView()) app.loadItems(false);
+            });
+        }).catch(function (e) { HL.log("projeto não conferido", e); });
     }
 
     // ---------- baixar ----------
@@ -335,6 +349,17 @@
         if (jobs[it.key]) jobs[it.key].token.cancel(); else downloadOne(it);
     }
 
+    // Arrastou o que ainda não foi baixado: o arquivo tem que estar no disco na hora de arrastar,
+    // então baixa agora e a pessoa arrasta de novo quando terminar.
+    function downloadForDrag(files) {
+        if (L.demo) { app.setStatus(tr("Modo de demonstração: no Premiere o arquivo seria baixado."), "warning"); return; }
+        var name = files[0].title, many = files.length > 1;
+        app.fetchOnline(files, "drag").then(function (local) {
+            if (local.length < files.length) return;   // a barra já mostra o motivo
+            app.setStatus(many ? tr("{0} arquivos baixados. Agora é só arrastar.", local.length) : tr("“{0}” baixado. Agora é só arrastar.", name), "success", true);
+        });
+    }
+
     function cancelDownloads() { Object.keys(jobs).forEach(function (k) { jobs[k].token.cancel(); }); }
 
     // Para o "Adicionar": baixa um por vez o que faltar e devolve os arquivos do disco.
@@ -347,7 +372,7 @@
             return Promise.resolve([]);
         }
         // Enter repetido enquanto baixa não adiciona o mesmo item duas vezes
-        var mark = function (f) { return f.key + (toTimeline ? "|t" : "|p"); };
+        var mark = function (f) { return f.key + "|" + toTimeline; };
         files = files.filter(function (f) { return !waiting[mark(f)]; });
         files.forEach(function (f) { waiting[mark(f)] = true; });
         var out = [], failed = null, stop = false;
@@ -431,8 +456,8 @@
         return ok;
     }
 
-    // sobras de downloads interrompidos (Premiere fechado no meio)
-    if (dl && app.cfg.onlineDirs[0]) dl.cleanParts(app.cfg.onlineDirs[0], BK.all());
+    // pasta do projeto: confere o que já foi baixado e apaga sobras de downloads interrompidos
+    syncProject();
 
     // ---------- usado pelos outros arquivos ----------
 
@@ -450,7 +475,8 @@
     app.onlineEmpty = onlineEmpty;
     app.onlineTile = onlineTile;
     app.onlineMenu = onlineMenu;
-    app.chooseDownloadDir = chooseDownloadDir;
+    app.syncProject = syncProject;
+    app.downloadForDrag = downloadForDrag;
     app.toggleDownload = toggleDownload;
     app.cancelDownloads = cancelDownloads;
     app.fetchOnline = fetchOnline;

@@ -158,6 +158,7 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         eq([r.items[1].thumb, r.items[1].width], ["https://pixabay.com/get/w_340.jpg", 1280]);
         eq([r.items[2].pageUrl, r.items[2].title], ["", "<b>x</b>"], "texto só é texto; link estranho some");
         eq(r.next, { video: 2, image: null });
+        eq(v.previews, ["https://cdn.pixabay.com/video/1_medium.mp4"], "outra versão, para quando a menor falhar");
         assert.ok(s.https.calls.every((c) => /safesearch=true/.test(c.url) && /lang=pt/.test(c.url) && /q=c%C3%A9u%20%26%20mar/.test(c.url)));
         s.https.calls.length = 0;
         await b.search(s.net, { text: "x", kind: "all", lang: "en", keys: KEYS, cursor: r.next });
@@ -223,6 +224,17 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         fs.rmdirSync(gone.root);
         assert.strictEqual(await code(gone.get(gone.item())), "DISK");
         assert.ok(!fs.existsSync(gone.root), "pasta que sumiu não é recriada");
+    });
+
+    test("download: pasta Helmet Library ao lado do projeto, só se a do projeto existir", async () => {
+        const s = downloader(() => mp4());
+        const dir = s.ctx.HLDownloads.projectDir(path, path.join(s.root, "Meu filme.prproj"), s.HL.ONLINE.FOLDER_NAME);
+        assert.strictEqual(dir, path.join(s.root, "Helmet Library"));
+        assert.strictEqual(s.ctx.HLDownloads.projectDir(path, "", "x"), "", "projeto nunca salvo");
+        await s.dl.prepare(dir);
+        await s.dl.prepare(dir);
+        assert.ok(fs.statSync(dir).isDirectory());
+        assert.strictEqual(await code(s.dl.prepare(path.join(s.root, "sumiu", "Helmet Library"))), "DISK");
     });
 
     test("download: link vencido é pedido de novo à API uma vez", async () => {

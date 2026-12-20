@@ -2,6 +2,7 @@
 // Baixa um item de banco online para a pasta de downloads e guarda os créditos dele.
 // Não depende do Premiere nem da tela. Exposto como window.HLDownloads.
 //
+//   <pasta> = "Helmet Library" ao lado do .prproj (projectDir)
 //   <pasta>\<Banco>\<título> <id>.<ext>     o arquivo (baixado como .helmet.part e renomeado no fim)
 //   <pasta>\.helmet-creditos.json           créditos de cada download (oculto, gravação atômica)
 
@@ -188,6 +189,13 @@
             }).catch(function (e) { throw disk(e); });
         }
 
+        // Cria a pasta dos downloads. A do projeto tem que existir (pode ser um HD desligado).
+        function prepare(root) {
+            return call("stat", path.dirname(root)).then(function () {
+                return call("mkdir", root).catch(function (e) { if (e.code !== "EEXIST") throw e; });
+            }).then(function () { return root; }, function (e) { throw disk(e); });
+        }
+
         // Apaga sobras (.helmet.part) de downloads interrompidos há mais de uma hora.
         function cleanParts(root, banks) {
             return Promise.all(banks.map(function (bank) {
@@ -203,8 +211,11 @@
             }));
         }
 
-        return { start: start, find: find, credit: credit, cleanParts: cleanParts };
+        return { start: start, prepare: prepare, find: find, credit: credit, cleanParts: cleanParts };
     }
 
-    window.HLDownloads = { create: create, safeName: safeName, pickExt: pickExt, CREDITS: CREDITS };
+    // Pasta dos downloads de um projeto ("" se ele nunca foi salvo).
+    function projectDir(path, prproj, folderName) { return prproj ? path.join(path.dirname(prproj), folderName) : ""; }
+
+    window.HLDownloads = { create: create, projectDir: projectDir, safeName: safeName, pickExt: pickExt, CREDITS: CREDITS };
 })();

@@ -138,6 +138,7 @@
         if (Date.now() - lastFocusCheck < 3000) return;
         lastFocusCheck = Date.now();
         app.checkLibraries();
+        app.syncProject();
     });
 
     // previews que não puderam ser gravados (pasta só leitura, disco cheio): avisa uma vez por minuto

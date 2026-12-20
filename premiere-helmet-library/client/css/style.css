@@ -762,3 +762,4 @@ input, textarea { user-select: text; }
 .tile-progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--color-accent); transition: width 0.15s linear; }
 .tile-progress.unknown { width: 30%; animation: hl-slide 1.2s linear infinite; }
 .copy-box { position: fixed; left: -999px; top: 0; }
+.player-stage.loading::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 30%; background: var(--color-accent); animation: hl-slide 1.2s linear infinite; }

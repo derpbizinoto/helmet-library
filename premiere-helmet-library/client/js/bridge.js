@@ -89,6 +89,13 @@ var HLBridge = (function () {
         });
     }
 
+    // Caminho do .prproj aberto ("" se não há projeto ou se ele nunca foi salvo). Texto fixo, só leitura.
+    function projectPath() {
+        return evalRaw("(function(){try{var p=app.project?app.project.path:'';return p?new File(p).fsName:'';}catch(e){return '';}})()").then(function (p) {
+            return /\.prproj$/i.test(p) ? p : "";
+        });
+    }
+
     // Versão do host, para avisar de instalação misturada (painel e host de versões diferentes).
     function hostVersion() {
         return call("hl_getHostVersion", []).then(function (data) { return data.version; });
@@ -98,6 +105,7 @@ var HLBridge = (function () {
         available: available,
         call: call,
         hostVersion: hostVersion,
+        projectPath: projectPath,
         setLogger: function (fn) { if (fn) log = fn; },
         // expostos para os testes automáticos
         _buildScript: buildScript,

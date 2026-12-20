@@ -22,7 +22,7 @@
 // Item (o mesmo formato em todos):
 //   online: true, key, id, bank, kind, title, author, pageUrl, license: { name, url }, thumb, preview,
 //   options: [{ id, url, ext, size, width, height }] (a melhor primeiro), duration, width, height,
-//   format, peaks
+//   format, peaks, previews (outros endereços da prévia, se o primeiro falhar)
 
 (function () {
     "use strict";
@@ -51,6 +51,7 @@
             pageUrl: url(raw.pageUrl, bank.hosts.page),
             license: { name: text(lic.name, 80), url: /^https:\/\//.test(lic.url || "") ? text(lic.url, 300) : "" },
             thumb: url(raw.thumb, bank.hosts.thumb), preview: url(raw.preview, bank.hosts.preview),
+            previews: (raw.previews || []).map(function (u) { return url(u, bank.hosts.preview); }).filter(Boolean),
             options: options, duration: num(raw.duration), width: num(raw.width), height: num(raw.height),
             format: text(raw.format, 60),
             peaks: Array.isArray(raw.peaks) && raw.peaks.length ? raw.peaks : null

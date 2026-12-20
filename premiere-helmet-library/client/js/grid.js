@@ -497,7 +497,7 @@
         // Os dados do arrasto precisam estar prontos agora e o Premiere só aceita arquivo no disco.
         if (files.some(function (f) { return f.online; })) {
             e.preventDefault();
-            setStatus(tr("Baixe o arquivo antes de arrastar."), "warning");
+            app.downloadForDrag(files.filter(function (f) { return f.online; }));
             return;
         }
         files = files.filter(app.allowedFile);

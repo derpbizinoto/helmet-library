@@ -86,7 +86,8 @@
             seekEl = null;
         });
 
-        els.video.addEventListener("error", function () { if (state.mode === "video") onlineFailed(); });
+        els.video.addEventListener("error", function () { if (state.mode === "video" && state.file && state.file.online) state.nextSource(); });
+        els.video.addEventListener("loadeddata", function () { els.stage.classList.remove("loading"); });
         els.image.addEventListener("error", function () { if (state.mode === "image") onlineFailed(); });
         els.video.addEventListener("timeupdate", tick);
         els.video.addEventListener("play", function () { setPlayingUi(true); });
@@ -179,8 +180,7 @@
             show("video");
             els.video.volume = state.volume;
             if (file.thumb) els.video.poster = file.thumb; else els.video.removeAttribute("poster");
-            els.video.src = file.preview;
-            if (autoplay) els.video.play().catch(function () { });
+            tryVideos(file, [file.preview].concat(file.previews || []), token, autoplay);
         } else if (file.kind === "audio") {
             show("audio");
             els.pitchRow.classList.add("disabled");
@@ -199,10 +199,30 @@
         }
     }
 
+    // O site às vezes responde "não existe" no primeiro pedido de um vídeo e repete essa resposta por
+    // alguns minutos. As outras versões (tamanhos) do mesmo vídeo são pedidos diferentes: tenta uma a uma.
+    function tryVideos(file, urls, token, autoplay) {
+        var n = 0;
+        state.nextSource = function () {
+            clearTimeout(state.sourceTimer);
+            if (token !== state.token) return;
+            if (n >= urls.length) { onlineFailed(); return; }
+            els.stage.classList.add("loading");
+            els.video.src = urls[n++];
+            if (autoplay) els.video.play().catch(function () { });
+            state.sourceTimer = setTimeout(function () {
+                if (token === state.token && els.video.readyState < 1) state.nextSource();
+            }, window.HL.ONLINE.PREVIEW_TIMEOUT_MS);
+        };
+        state.nextSource();
+    }
+
+    // state.file vazio: clicar de novo no card tenta outra vez
     function onlineFailed() {
         if (!state.file || !state.file.online || state.mode === "none") return;
         state.audioEl = null;
         show("none", state.file);
+        state.file = null;
     }
 
     // atualiza a forma de onda quando o preview termina de ser gerado depois do clique
@@ -381,7 +401,7 @@
     }
 
     function emptyText(file) {
-        if (file && file.online) return tr("Não deu para abrir a prévia da internet. Dá para baixar mesmo assim.");
+        if (file && file.online) return tr("O site não entregou a prévia agora. Clique no card para tentar de novo, ou baixe o arquivo.");
         return file ? tr("Sem pré-visualização para .{0}. Dá para adicionar mesmo assim.", file.ext) : tr("Selecione um arquivo para pré-visualizar.");
     }
 

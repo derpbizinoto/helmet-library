@@ -135,6 +135,7 @@
         var v = cfg.lastView;
         if (!(isObject(v) && (v.type === "favorites" || (v.type === "folder" && typeof v.path === "string" && v.path) ||
             (v.type === "online" && typeof v.bank === "string" && /^[a-z]{2,20}$/.test(v.bank))))) cfg.lastView = null;
+        if (typeof cfg.projectLibrary !== "string") cfg.projectLibrary = "";
         cfg.onlineDirs = (strings(cfg.onlineDirs) || []).filter(function (d) { return path.isAbsolute(d); }).slice(0, 10);
         Object.keys(CHOICES).forEach(function (k) { if (CHOICES[k].indexOf(cfg[k]) < 0) cfg[k] = DEFAULTS[k]; });
         BOOLEANS.forEach(function (k) { if (typeof cfg[k] !== "boolean") cfg[k] = DEFAULTS[k]; });

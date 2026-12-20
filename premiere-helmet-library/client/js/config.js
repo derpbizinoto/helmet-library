@@ -58,7 +58,8 @@
             favorites: [],            // caminhos completos
             expanded: [],             // pastas abertas na árvore
             lastView: null,           // { type: "folder", path } | { type: "favorites" } | { type: "online", bank }
-            onlineDirs: [],           // pastas de downloads: a primeira é a atual, as outras são antigas
+            onlineDirs: [],           // pastas "Helmet Library" dos projetos: a primeira é a atual, as outras são antigas
+            projectLibrary: "",       // a biblioteca que acompanha o projeto aberto (id)
             cacheMode: "library",     // "library" (.helmet-previews dentro da biblioteca) | "system"
             useBin: true,             // importar numa bin "Helmet Library"
             mirrorFolders: true,      // criar sub-bins iguais às subpastas
@@ -86,12 +87,14 @@
         ONLINE: {
             IDLE_TIMEOUT_MS: 20000,      // sem receber nada por esse tempo: desiste
             API_TIMEOUT_MS: 30000,       // resposta completa de uma busca
+            PREVIEW_TIMEOUT_MS: 12000,   // prévia que não abre nesse tempo: tenta outra versão
             MAX_REDIRECTS: 5,
             MAX_JSON_BYTES: 8 * MB,
             MAX_DOWNLOAD_BYTES: 4096 * MB,
             CACHE_MS: 24 * 60 * 60 * 1000, // buscas guardadas (o Pixabay exige 24 horas)
             SEARCH_DELAY_MS: 900,        // pausa ao digitar antes de buscar (maior que a da busca local)
             MAX_BATCH: 10,               // itens ainda não baixados num "Adicionar" só
+            FOLDER_NAME: "Helmet Library", // pasta dos downloads, ao lado do .prproj
             TITLE_CHARS: 60              // tamanho do título no nome do arquivo
         },
 

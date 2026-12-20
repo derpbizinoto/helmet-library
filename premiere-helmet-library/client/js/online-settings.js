@@ -88,7 +88,7 @@
         var rows = BK.all().filter(function (b) { return b.credentials.length; }).map(bankRow);
         var file = app.onlineStore ? app.onlineStore.keysFile : "%APPDATA%\\Helmet Library\\chaves.json";
         fill(els.bankSettings, rows.concat([
-            dirRow(),
+            h("p", { className: "hint" }, [tr("Os downloads vão para a pasta “{0}”, ao lado do arquivo do projeto aberto no Premiere.", HL.ONLINE.FOLDER_NAME)]),
             h("p", { className: "hint" }, trParts("As chaves ficam só neste computador, em {0}.", h("span", { className: "path" }, [file])))
         ]));
     }
@@ -96,16 +96,6 @@
     // chave nova ou removida: se o banco está aberto, refaz a tela
     function keysChanged(bank) {
         if (state.view && state.view.bank === bank.id) app.loadItems(true);
-    }
-
-    function dirRow() {
-        var dir = app.cfg.onlineDirs[0];
-        var btn = h("button", { className: "btn btn-secondary btn-sm" }, [icon("i-folder"), dir ? tr("Trocar pasta") : tr("Escolher pasta")]);
-        btn.addEventListener("click", function () { if (app.chooseDownloadDir()) renderBankSettings(); });
-        return h("div", { className: "inline-field" }, [
-            h("span", { className: "hint no-margin" }, dir ? trParts("Downloads em {0}", h("span", { className: "path" }, [dir])) : [tr("A pasta de downloads é pedida no primeiro download.")]),
-            btn
-        ]);
     }
 
     app.renderBankSettings = renderBankSettings;

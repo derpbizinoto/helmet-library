@@ -43,7 +43,7 @@
         var least = v[sizes[sizes.length - 1]] || {}, best = v[sizes[0]] || {};
         return {
             id: hit.id, kind: "video", title: title(hit), author: hit.user, pageUrl: hit.pageURL, license: LICENSE,
-            thumb: least.thumbnail, preview: least.url, duration: hit.duration, width: best.width, height: best.height,
+            thumb: least.thumbnail, preview: least.url, previews: sizes.slice(0, -1).reverse().map(function (s) { return v[s].url; }), duration: hit.duration, width: best.width, height: best.height,
             options: sizes.map(function (s) {
                 return { id: s, url: v[s].url, ext: B.extOf(v[s].url) || "mp4", size: v[s].size, width: v[s].width, height: v[s].height };
             })
