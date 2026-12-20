@@ -60,6 +60,8 @@ Shortcuts: arrow keys to navigate, Ctrl+click and Shift+click to select several,
 
 The **Online** section of the sidebar searches free asset sites without leaving Premiere:
 
+![Searching Pixabay in the panel, with a video preview](docs/screenshots/en/online-pixabay.png)
+
 | Library | What it has | Key | Limit |
 |---|---|---|---|
 | [Pixabay](https://pixabay.com/) | videos and images | free, required | informed by the site |
@@ -72,6 +74,8 @@ The **Online** section of the sidebar searches free asset sites without leaving 
 - **Adding:** **Add**, Enter or double-click downloads the file and places it on the timeline; **Project only** downloads and imports. The button on the card only downloads (clicking again cancels). Online cards can't be dragged: once downloaded, the file can be dragged from the **Downloads** library.
 - **Where files go:** to a **Helmet Library** folder next to the open project's `.prproj`, with a subfolder for each site. The project must have been saved at least once. The folder shows up as the **Downloads** library and follows the open project; each project keeps its own copy. What's already there isn't downloaded again.
 - **Credits:** author, page and license of each download are saved in `.helmet-creditos.json` (hidden, in the same folder). Right-click to **Open source page** or **Copy credits**. CC BY audio **requires** giving credit to the author. Check each site's license before publishing.
+
+![Sound effects from Openverse, playing from the internet](docs/screenshots/en/online-openverse.png)
 
 ### Formats
 

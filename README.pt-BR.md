@@ -60,6 +60,8 @@ Atalhos: setas para navegar, Ctrl+clique e Shift+clique para selecionar vários,
 
 A seção **Online** da barra lateral busca em sites de assets gratuitos sem sair do Premiere:
 
+![Busca no Pixabay dentro do painel, com a prévia de um vídeo](docs/screenshots/pt/online-pixabay.png)
+
 | Banco | O que tem | Chave | Limite |
 |---|---|---|---|
 | [Pixabay](https://pixabay.com/) | vídeos e imagens | gratuita, obrigatória | informado pelo site |
@@ -72,6 +74,8 @@ A seção **Online** da barra lateral busca em sites de assets gratuitos sem sai
 - **Adicionar:** **Adicionar**, Enter ou duplo clique baixa o arquivo e coloca na timeline; **Só no projeto** baixa e importa. O botão do card só baixa (clicar de novo cancela). Cards online não são arrastáveis: depois de baixado, o arquivo pode ser arrastado pela biblioteca **Downloads**.
 - **Onde ficam os arquivos:** numa pasta **Helmet Library** ao lado do `.prproj` aberto, com uma subpasta por banco. O projeto precisa ter sido salvo ao menos uma vez. A pasta aparece como a biblioteca **Downloads** e acompanha o projeto aberto; cada projeto guarda a própria cópia. O que já está lá não é baixado de novo.
 - **Créditos:** autor, página e licença de cada download ficam em `.helmet-creditos.json` (oculto, na mesma pasta). No clique direito há **Abrir página de origem** e **Copiar créditos**. Nos áudios CC BY, dar o crédito ao autor é **obrigatório**. Confira a licença de cada site antes de publicar.
+
+![Efeitos sonoros do Openverse, tocando direto da internet](docs/screenshots/pt/online-openverse.png)
 
 ### Formatos
 
