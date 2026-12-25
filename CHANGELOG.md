@@ -16,6 +16,8 @@
 - **Configurações › Bancos online › Downloads do navegador:** escolha outra pasta para vigiar. A janela compacta
   baixa direto nela, sem perguntar, usando um perfil separado (o navegador de uso normal não muda).
 - **Altura do preview ajustável:** arraste a borda de cima do preview; duplo clique volta ao tamanho automático.
+- Corrigido: vídeo, áudio e imagem **arrastados** para a timeline agora também ficam na bin **Helmet Library** (antes, só
+  com o botão Adicionar). O que já estava no projeto não sai do lugar.
 - Corrigido: em painel baixo, o preview cobria os cards e os controles ficavam sobre o rodapé.
 
 ## 1.3.0 — 2026-12-20 · bancos online

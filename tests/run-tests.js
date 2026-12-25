@@ -931,6 +931,77 @@ test("arrastar: MOGRT entra no lugar da imagem (tempo exato e trilha) e fica sel
     eq(seq.selection.map((c) => c.name), ["Título"], "arrasto novo começa seleção nova");
 });
 
+// Painel (host.js) + ponte + Premiere simulado: do começo do arrasto até a bin.
+function loadDrag(cfg) {
+    const host = loadHost(), dir = tmpDir("midia"), status = [], bridge = loadBridge(host);
+    const ctx = { console, Promise, HLBridge: bridge, setTimeout: (f, ms) => setTimeout(f, ms / 100), tr: (s) => s, N: (s) => s };
+    ctx.window = ctx;
+    const button = () => ({ addEventListener() {} });
+    ctx.HLApp = {
+        HL: { log() {} }, BIN_NAME: "Helmet Library", inCEP: true, cfg: Object.assign({ useBin: true, mirrorFolders: true }, cfg), state: { items: [] },
+        L: { path, libraryOf: () => ({ name: "Vídeos", path: dir }) }, els: { btnAdd: button(), btnImport: button() }, setStatus: (m) => status.push(m), isFav: () => false
+    };
+    vm.createContext(ctx);
+    vm.runInContext(read("client/js/host.js"), ctx, { filename: "host.js" });
+    const root = host.app.project.rootItem;
+    return {
+        host, app: ctx.HLApp, root, status, bridge,
+        file: (n) => { const f = path.join(dir, n); fs.mkdirSync(path.dirname(f), { recursive: true }); touch(f); return { path: f, name: path.basename(n) }; },
+        // onde está cada cópia do arquivo: "Helmet Library/Vídeos/Mar" ("" = raiz)
+        where: (f) => copiesOf(root, f.path).map((c) => { const p = []; for (let b = c.parent; b && b !== root; b = b.parent) p.unshift(b.name); return p.join("/"); })
+    };
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("arrastar arquivo comum: solto na timeline vai para a bin, sem importar de novo", async () => {
+    const d = loadDrag(), f = d.file("Mar/onda.mp4"), g = d.file("vento.wav");
+    const drag = d.app.trackDrag([f, g]);
+    await pause(20);
+    const item = dropPlaceholder(d.host, f.path, 1, 2), clip = d.host.app.project.activeSequence.videoTracks[1].clips[0];
+    const late = dropPlaceholder(d.host, g.path);   // o Premiere ainda não colocou este
+    d.app.binAfterDrag(drag);
+    await pause(15);
+    eq([d.where(f), d.where(g)], [["Helmet Library/Vídeos/Mar"], [""]]);
+    d.host.app.project.activeSequence.audioTracks[0].overwriteClip(late, 0);
+    await pause(120);
+    eq(d.where(g), ["Helmet Library/Vídeos"], "colocado com atraso");
+    assert.strictEqual(clip.projectItem, item, "o clipe da timeline é o mesmo");
+    eq([d.host.app.project.imports, d.status], [[], []]);
+});
+
+test("arrastar arquivo comum: não mexe no que já existia, no que foi solto no Project nem em outro projeto", async () => {
+    const d = loadDrag(), f = d.file("onda.mp4"), g = d.file("solto.mp4"), h = d.file("outro.mp4");
+    const mine = d.root.createBin("Minha bin"), old = mine.add(new mock.ClipItem(path.resolve(f.path), 5)), seq = d.host.app.project.activeSequence;
+    let drag = d.app.trackDrag([f, g]);
+    await pause(20);
+    seq.videoTracks[0].overwriteClip(old, 0);   // o Premiere reaproveitou o item da pessoa
+    dropPlaceholder(d.host, g.path);
+    d.app.binAfterDrag(drag);
+    await pause(120);
+    eq([d.where(f), d.where(g)], [["Minha bin"], [""]]);
+    drag = d.app.trackDrag([h]);
+    await pause(20);
+    dropPlaceholder(d.host, h.path, 0, 20);
+    d.host.app.project.path = "C:\\outro.prproj";
+    d.app.binAfterDrag(drag);
+    await pause(120);
+    eq(d.where(h), [""]);
+    assert.ok(!d.root.children.some((c) => c.name === "Helmet Library"), "nem cria a bin à toa");
+});
+
+test("arrastar arquivo comum: opção da bin desligada, e Premiere que não respondeu a tempo", async () => {
+    assert.strictEqual(loadDrag({ useBin: false }).app.trackDrag([{ path: "x" }]), null);
+    const d = loadDrag({ mirrorFolders: false }), f = d.file("onda.mp4"), g = d.file("dupla.mp4");
+    d.root.createBin("Minha").add(new mock.ClipItem(path.resolve(g.path), 5));
+    const drag = d.app.trackDrag([f, g]);
+    dropPlaceholder(d.host, f.path, 0, 0);
+    dropPlaceholder(d.host, g.path, 1, 0);
+    d.app.binAfterDrag(drag);   // sem esperar a resposta do começo do arrasto
+    await pause(120);
+    eq(d.where(f), ["Helmet Library"]);
+    eq(d.where(g).sort(), ["", "Minha"], "na dúvida, não mexe");
+});
+
 test("arrastar: arquivo que sumiu ou sem sequência aberta dá mensagem clara", async () => {
     const host = loadHost({ sequence: null });
     const bridge = loadBridge(host);

@@ -357,6 +357,10 @@ pede ao ExtendScript os "arquivos de pré-visualização" do item; para vídeo c
 faz exatamente isso para qualquer arrasto que tenha vídeo. Áudio e imagem continuam com os três
 formatos e `effectAllowed = "all"`, como na 1.0.0.
 
+Depois da 1.3.0, o que é solto na timeline (vídeo, áudio, imagem) é movido para a bin Helmet Library com
+`moveBin`, sem `importFiles` (`hl_dragStart` e `hl_dropToBin`). No `dragstart` o host só lê quais cópias o
+projeto já tinha; essas não são movidas.
+
 **MOGRT — como o Composer faz** (classes `Importer` e `MogrtImporter`):
 - **Antes do arrasto:** quando o item fica pronto para arrastar, o painel pede
   `Editor.getMogrtPreviewFiles`. O ExtendScript lê a duração do MOGRT (e o ponto de corte de

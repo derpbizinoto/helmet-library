@@ -3,7 +3,7 @@
 // opcionalmente espelhando as subpastas) e coloca o clipe na timeline, na posição da agulha,
 // na primeira trilha livre. MOGRTs entram com sequence.importMGT().
 //
-// O painel só chama as funções públicas (hl_add, hl_takeDrop, hl_placeMogrt, hl_getHostVersion) pela ponte única
+// O painel só chama as funções públicas (hl_add, hl_takeDrop, hl_placeMogrt, hl_dragStart, hl_dropToBin, hl_getHostVersion) pela ponte única
 // (client/js/bridge.js), com cada argumento como literal JSON. Toda função pública passa
 // por hl_run: try/catch único e resposta sempre em JSON { ok, data, error }.
 // Este arquivo é salvo em UTF-8 COM BOM (senão o ExtendScript lê os acentos errado).
@@ -201,6 +201,54 @@ function hl_takeDrop(placeholders, lastTry, useUndo) {
         }
         return out;
     }, "Erro ao trocar a imagem provisória: ");
+}
+
+// ---------- vídeo, áudio e imagem arrastados: guardar na bin ----------
+// Quem importa um arquivo arrastado é o Premiere, na bin que ele escolher. Depois de soltar na
+// timeline, a cópia nova é movida (sem importar de novo) para a bin que o Adicionar usaria.
+// O que já estava no projeto antes do arrasto não sai do lugar.
+
+// No começo do arrasto. paths: caminhos, um por linha. Só lê.
+// Devolve { project, ids }: o projeto aberto e as cópias desses arquivos que ele já tem.
+function hl_dragStart(paths) {
+    return hl_run(function () {
+        var out = { project: "", ids: [] };
+        if (!app.project) return out;
+        out.project = String(app.project.path || "");
+        var list = String(paths || "").split("\n");
+        for (var i = 0; i < list.length; i++) {
+            var copies = list[i] ? hl_placeholderItems([hl_normPath(list[i])]) : [];
+            for (var k = 0; k < copies.length; k++) out.ids.push(hl_nodeId(copies[k].item));
+        }
+        return out;
+    });
+}
+
+// Depois de soltar. subPaths: subpastas de cada arquivo, na mesma ordem, uma por linha.
+// known: false = o hl_dragStart não respondeu a tempo; aí só vale uma cópia única e solta na raiz.
+// Devolve { done: [true/false por arquivo] }. false = ainda não está em nenhuma sequência (o
+// Premiere demora a colocar, ou o arquivo foi solto no painel Project: fica onde a pessoa soltou).
+function hl_dropToBin(paths, subPaths, binName, project, ids, known) {
+    return hl_run(function () {
+        var list = String(paths || "").split("\n"), subs = String(subPaths || "").split("\n"), old = {}, out = { done: [] };
+        var before = String(ids || "").split("\n");
+        for (var b = 0; b < before.length; b++) if (before[b]) old["id" + before[b]] = true;
+        var same = !!app.project && (known !== true || String(app.project.path || "") === String(project || ""));
+        for (var i = 0; i < list.length; i++) {
+            if (!same || !binName) { out.done.push(true); continue; }   // trocou de projeto
+            var copies = hl_placeholderItems([hl_normPath(list[i])]), done = false;
+            if (known !== true && (copies.length !== 1 || copies[0].chain.length !== 1)) copies = [];
+            for (var k = 0; k < copies.length; k++) {
+                var id = hl_nodeId(copies[k].item);
+                if (!id || old["id" + id] || hl_inSomeSequence(copies[k].item) !== true) continue;
+                var target = hl_targetBin(String(binName), subs[i] || "");
+                if (hl_nodeId(copies[k].chain[copies[k].chain.length - 1]) !== hl_nodeId(target)) copies[k].item.moveBin(target);
+                done = true;
+            }
+            out.done.push(done);
+        }
+        return out;
+    }, "Erro ao guardar na bin: ");
 }
 
 // Todas as cópias das imagens no projeto: [{ item, chain }].

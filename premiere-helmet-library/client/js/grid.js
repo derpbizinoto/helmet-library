@@ -525,7 +525,8 @@
             // VÍDEO: igual ao Animation Composer, que arrasta vídeo sem o Premiere abrir o painel
             // Project. Manda SÓ o caminho do arquivo verdadeiro no formato do CEP
             // (com.adobe.cep.dnd.file.N): sem lista de URLs, sem texto, sem mexer no effectAllowed,
-            // sem importar antes e sem nada depois de soltar. O Premiere importa ao soltar.
+            // sem importar antes. O Premiere importa ao soltar; depois, o item só é movido para a bin
+            // (trackDrag e binAfterDrag, em host.js).
             // Num arrasto que tem vídeo, os outros arquivos vão do mesmo jeito.
             paths.forEach(function (fp, n) { dt.setData("com.adobe.cep.dnd.file." + n, fp); });
         } else {
@@ -539,7 +540,7 @@
             dt.setData("text/plain", paths.join("\n"));
         }
         try { dt.setDragImage(ghostFor(files), 14, 14); } catch (err) { /* usa a imagem padrão */ }
-        state.dragging = { el: el, swaps: swaps, leftOut: leftOut };
+        state.dragging = { el: el, swaps: swaps, leftOut: leftOut, bin: swaps.length ? null : app.trackDrag(files) };
         el.classList.add("dragging");
         if (leftOut) setStatus(tr("Só os MOGRTs vão neste arrasto. Arraste os outros arquivos à parte."), "warning", true);
         else setStatus(files.length > 1 ? tr("Solte na timeline ou no painel Project ({0} arquivos).", files.length) : tr("Solte na timeline ou no painel Project."), "", true);
@@ -550,6 +551,7 @@
         state.dragging = null;
         if (d && d.el) d.el.classList.remove("dragging");
         if (d) app.afterDrag(d.swaps, d.leftOut);   // troca as imagens provisórias pelos MOGRTs
+        if (d) app.binAfterDrag(d.bin);             // guarda na bin Helmet Library o que foi solto na timeline
         var outside = e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
         var effect = e.dataTransfer ? e.dataTransfer.dropEffect : "";
         // O dropEffect que volta de outro programa não é confiável (vinha "none" mesmo quando o Premiere

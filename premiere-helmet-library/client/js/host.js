@@ -181,6 +181,38 @@
         });
     }
 
+    // ---------- arrastar vídeo, áudio e imagem: guardar na bin ----------
+    // Quem importa é o Premiere, ao soltar, e ele não usa a bin Helmet Library. Depois da soltura na
+    // timeline o host move a cópia nova para lá. O arrasto em si não muda (ver grid.js).
+
+    // No dragstart: anota o que o projeto já tem, para não mexer nisso depois.
+    function trackDrag(files) {
+        if (!inCEP || !cfg.useBin) return null;
+        var drag = { files: files.map(function (f) { return { path: f.path, sub: binFor(f).sub }; }), before: null };
+        HLBridge.call("hl_dragStart", [files.map(function (f) { return f.path; }).join("\n")])
+            .then(function (r) { if (!drag.over) drag.before = r; }, function (e) { HL.log("hl_dragStart falhou", e); });
+        return drag;
+    }
+
+    // No dragend: confere algumas vezes, porque o Premiere pode demorar a colocar.
+    function binAfterDrag(drag) {
+        if (!drag) return;
+        drag.over = true;   // resposta que chegar agora pode já contar o que foi solto
+        var todo = drag.files, b = drag.before, n = 0;
+        function round() {
+            return wait(SWAP_CHECKS_MS[n] - (n ? SWAP_CHECKS_MS[n - 1] : 0)).then(function () {
+                return HLBridge.call("hl_dropToBin", [
+                    todo.map(function (f) { return f.path; }).join("\n"), todo.map(function (f) { return f.sub; }).join("\n"),
+                    BIN_NAME, b ? b.project : "", b ? b.ids.join("\n") : "", !!b
+                ]);
+            }).then(function (r) {
+                todo = todo.filter(function (f, i) { return !r.done[i]; });
+                if (todo.length && ++n < SWAP_CHECKS_MS.length) return round();
+            });
+        }
+        round().catch(function (e) { setStatus(e.message, "error"); });
+    }
+
     function flashTile(f) {
         for (var i = 0; i < state.items.length; i++) {
             if ((state.items[i].local || state.items[i]).path === f.path) {
@@ -199,5 +231,7 @@
     app.allowedFile = allowedFile;
     app.addFiles = addFiles;
     app.afterDrag = afterDrag;
+    app.trackDrag = trackDrag;
+    app.binAfterDrag = binAfterDrag;
     app.dragPath = dragPath;
 })(window.HLApp);

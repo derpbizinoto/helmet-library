@@ -351,6 +351,7 @@ var HLI18n = (function () {
         // --- mensagens do host/index.jsx (chegam em português; trMsg traduz) ----------
         "Erro no Premiere: {0}": "Premiere error: {0}",
         "Erro ao adicionar: {0}": "Error adding: {0}",
+        "Erro ao guardar na bin: {0}": "Error moving to the bin: {0}",
         "Erro ao trocar a imagem provisória: {0}": "Error replacing the placeholder image: {0}",
         "Nenhum projeto aberto.": "No project open.",
         "Arquivo não encontrado (foi movido, apagado ou está num HD/pasta de rede desconectado).":
