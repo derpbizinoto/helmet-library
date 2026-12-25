@@ -1,5 +1,5 @@
 // client/js/browser-watch.js — Helmet Library
-// Vigia a pasta de Downloads enquanto a pessoa baixa algo do Pexels ou do Mixkit no navegador, e
+// Vigia a pasta de Downloads enquanto a pessoa baixa algo do Pexels, do Mixkit ou do Vecteezy no navegador, e
 // descobre de onde veio cada arquivo novo. Só lê: copiar é com o downloads.js.
 // Não depende do Premiere nem da tela. Exposto como window.HLBrowserWatch.
 //

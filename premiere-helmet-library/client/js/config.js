@@ -103,7 +103,7 @@
             TITLE_CHARS: 60              // tamanho do título no nome do arquivo
         },
 
-        // ---------- bancos em modo navegador (Pexels, Mixkit) ----------
+        // ---------- bancos em modo navegador (Pexels, Mixkit, Vecteezy) ----------
         BROWSER: {
             WATCH_MS: 30 * 60 * 1000,    // quanto tempo a pasta de Downloads é vigiada depois de uma busca
             POLL_MS: 1500,               // de quanto em quanto tempo a pasta é conferida

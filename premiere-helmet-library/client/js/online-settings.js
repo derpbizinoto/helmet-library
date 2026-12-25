@@ -85,7 +85,7 @@
         ]);
     }
 
-    // Pasta onde o navegador salva os downloads (Pexels e Mixkit)
+    // Pasta onde o navegador salva os downloads (Pexels, Mixkit e Vecteezy)
     function watchRow() {
         var where = h("span", { className: "path" });
         var change = h("button", { className: "btn btn-secondary btn-sm" }, [icon("i-folder-open"), tr("Escolher outra")]);
@@ -106,7 +106,7 @@
         return h("div", { className: "bank-row" }, [
             h("div", { className: "bank-head" }, [h("b", null, [tr("Downloads do navegador")])]),
             h("div", { className: "bank-key" }, [change, reset]),
-            h("p", { className: "hint bank-note" }, trParts("Pexels e Mixkit abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).", where))
+            h("p", { className: "hint bank-note" }, trParts("Pexels, Mixkit e Vecteezy abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).", where))
         ]);
     }
 
@@ -117,7 +117,7 @@
         ]);
     }
 
-    // Navegador que abre as buscas do Pexels e do Mixkit
+    // Navegador que abre as buscas do Pexels, do Mixkit e do Vecteezy
     var browsers = null;   // os instalados; procurados uma vez, ao abrir as configurações
     function browserRow() {
         var cfg = app.cfg;

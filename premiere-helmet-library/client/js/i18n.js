@@ -259,6 +259,8 @@ var HLI18n = (function () {
         "Efeitos sonoros": "Sound effects",
         "Uso gratuito, com restrições. Confira a licença antes de publicar.": "Free to use, with restrictions. Check the license before publishing.",
         "O Mixkit é em inglês: buscar em inglês costuma achar mais.": "Mixkit is in English: searching in English usually finds more.",
+        "A licença gratuita exige crédito ao autor e só vale para vídeos com orçamento de até US$ 1.000. Não use itens “Editorial” em propaganda. Anote o autor na página do item.":
+            "The free license requires crediting the author and only covers videos with a budget of up to US$ 1,000. Don't use “Editorial” items in ads. Write down the author from the item's page.",
         "A licença muda por item: vídeo “Restricted” é só para uso pessoal (não vale para YouTube nem trabalho pago) e música não pode ir para TV, rádio ou jogos. Confira na página do item.":
             "The license varies by item: “Restricted” videos are for personal use only (not for YouTube or paid work), and music can't be used on TV, radio or in games. Check the item's page.",
         "Um arquivo novo pode ser do {0}. Confirme no painel.": "A new file may be from {0}. Confirm in the panel.",
@@ -303,8 +305,8 @@ var HLI18n = (function () {
         "Usar a do Windows": "Use the Windows one",
         "Escolha a pasta de downloads do navegador": "Choose the browser's downloads folder",
         "Downloads do navegador": "Browser downloads",
-        "Pexels e Mixkit abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).":
-            "Pexels and Mixkit open in the browser. After a search, the panel waits for the file to appear in {0} (subfolders aren't watched).",
+        "Pexels, Mixkit e Vecteezy abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).":
+            "Pexels, Mixkit and Vecteezy open in the browser. After a search, the panel waits for the file to appear in {0} (subfolders aren't watched).",
         "{0} s": "{0} s",
         "{0} min": "{0} min",
         "{0} h": "{0} h",

@@ -2,7 +2,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-A CEP extension for Adobe Premiere Pro that turns folders on your computer into asset libraries (videos, sounds, images, MOGRTs, templates) available right in a panel, with preview and placing on the timeline by dragging or with one click. It also searches free online libraries (Pixabay, Coverr and Openverse) and imports what you download from Pexels and Mixkit in your browser. The idea is the same as Animation Composer's "User Library".
+A CEP extension for Adobe Premiere Pro that turns folders on your computer into asset libraries (videos, sounds, images, MOGRTs, templates) available right in a panel, with preview and placing on the timeline by dragging or with one click. It also searches free online libraries (Pixabay, Coverr and Openverse) and imports what you download from Pexels, Mixkit and Vecteezy in your browser. The idea is the same as Animation Composer's "User Library".
 
 It uses the same visual identity as [Helmet DL](https://github.com/derpbizinoto/helmet-dl) and [Helmet Cutter](https://github.com/derpbizinoto/helmet-cutter): Classic theme (Violet Terminal with subtle gradients), Geo in caps for the name and Roboto everywhere else.
 
@@ -69,6 +69,7 @@ The **Online** section of the sidebar searches free asset sites without leaving 
 | [Openverse](https://openverse.org/) | sound effects and audio from Freesound; photos from WordPress and art from the Met and Cleveland museums (CC0, public domain and CC BY only) | optional | 10 searches a day without credentials |
 | [Pexels](https://www.pexels.com/) | videos and photos, through the browser | not used | — |
 | [Mixkit](https://mixkit.co/) | videos, music and sound effects, through the browser | not used | — |
+| [Vecteezy](https://www.vecteezy.com/) | free videos and photos, through the browser | not used | — |
 
 - **Key:** each person uses their own. In **Settings › Online libraries**, click **Where to get the key**, paste it and click **Test**.
 - **Searching:** Pixabay searches when you stop typing or press Enter; Coverr and Openverse only on **Enter**, to save your limit. Results are kept for up to 24 hours, so repeating a search doesn't use up the limit.
@@ -80,18 +81,18 @@ The **Online** section of the sidebar searches free asset sites without leaving 
 
 ![Sound effects from Openverse, playing from the internet](docs/screenshots/en/online-openverse.png)
 
-#### Pexels and Mixkit (open in the browser)
+#### Pexels, Mixkit and Vecteezy (open in the browser)
 
-These two have no API available to the panel and forbid forms of automated collection. So **you search and download in your browser**: the panel only opens the page and imports the file you downloaded.
+These sites have no API the panel can safely use (Vecteezy's terms don't make clear whether it may) and forbid forms of automated collection. So **you search and download in your browser**: the panel only opens the page and imports the file you downloaded.
 
-1. Click **Pexels** or **Mixkit**, choose the type (videos or photos; videos, music or sound effects), type and press **Enter**. The search opens in a compact browser window, without tabs, to keep next to Premiere. In **Settings › Online libraries** you can choose the browser and turn the compact window off. It works in Brave, Chrome and Edge; in others, the search opens in a regular tab. The compact window **downloads straight to the watched folder**, without asking where to save: it uses a separate browser profile, without your logins and extensions, kept in `%LOCALAPPDATA%\Helmet Library\navegador`. Your everyday browser doesn't change, and this can be turned off in Settings.
+1. Click **Pexels**, **Mixkit** or **Vecteezy**, choose the type (videos, photos, music or sound effects, depending on the site), type and press **Enter**. The search opens in a compact browser window, without tabs, to keep next to Premiere. In **Settings › Online libraries** you can choose the browser and turn the compact window off. It works in Brave, Chrome and Edge; in others, the search opens in a regular tab. The compact window **downloads straight to the watched folder**, without asking where to save: it uses a separate browser profile, without your logins and extensions, kept in `%LOCALAPPDATA%\Helmet Library\navegador`. Your everyday browser doesn't change, and this can be turned off in Settings.
 2. The panel watches the Windows Downloads folder for up to 30 minutes (a new search renews the time). **Stop** ends it right away. What was already in the folder is ignored, and subfolders aren't watched.
-3. Download from the site as usual. When it finishes, the file is **copied** to `Helmet Library\Pexels` or `Helmet Library\Mixkit`, next to the project, and appears in the panel. The original stays in the Downloads folder, and nothing goes to the timeline by itself.
+3. Download from the site as usual. When it finishes, the file is **copied** to a subfolder named after the site (such as `Helmet Library\Pexels`), next to the project, and appears in the panel. The original stays in the Downloads folder, and nothing goes to the timeline by itself.
 
 - **Origin:** the panel reads the record the browser leaves on the file (`Zone.Identifier`). If only the name looks like the site's, it **asks** first. Files from other sites, or with no clue at all (for example, renamed and without the record), are ignored.
 - **Project:** if it hasn't been saved yet, the file stays in the queue while the panel is open. If you switch projects while waiting, the panel asks before copying.
 - **Duplicates:** the same content isn't added to the project twice, even under another name. **.zip** files aren't extracted: the panel only lets you know.
-- **License:** credits keep the site, the date and the license page; author and item page stay empty when they aren't known for sure. On Mixkit the license varies by item: *Restricted* videos are for personal use only, and music can't be used on TV, radio, CD/DVD or in games. Check the item's page.
+- **License:** credits keep the site, the date and the license page; author and item page stay empty when they aren't known for sure. On Mixkit the license varies by item: *Restricted* videos are for personal use only, and music can't be used on TV, radio, CD/DVD or in games. Check the item's page. On Vecteezy, the search opens with free items only; that license **requires crediting the author** and only covers videos with a budget of up to US$ 1,000. The file doesn't include the author, so write it down from the item's page. *Editorial* items can't be used in ads.
 - **Another folder:** in **Settings › Online libraries › Browser downloads**.
 
 ### Formats
@@ -175,9 +176,9 @@ premiere-helmet-library/
     bank-pixabay.js, bank-coverr.js, bank-openverse.js   one connector per site
     downloads.js           downloads into the project folder and credits
     online.js              Online section: search, cards, downloads
-    bank-pexels.js, bank-mixkit.js   browser-mode sites: search addresses and license
+    bank-pexels.js, bank-mixkit.js, bank-vecteezy.js   browser-mode sites: search addresses and license
     browser-watch.js       watches the Downloads folder and finds each file's origin (no UI)
-    browser-banks.js       Pexels and Mixkit screen: search, waiting, questions
+    browser-banks.js       Pexels, Mixkit and Vecteezy screen: search, waiting, questions
     online-settings.js     Settings › Online libraries
     menus.js               right-click menus and confirmation dialog
     settings.js            settings window
@@ -201,7 +202,7 @@ You need [Node.js](https://nodejs.org). In the project folder:
 node tests/run-tests.js
 ```
 
-They test what can be tested outside Premiere: settings (backup, corrupted file), folders and shortcuts, cache, the `.mogrt` reader (including damaged files), the Premiere bridge with tricky names and `host/index.jsx` running on a "fake Premiere" (`tests/premiere-mock.js`). The online libraries (`tests/online-tests.js`) use simulated responses: no internet and no real keys. Pexels and Mixkit (`tests/browser-tests.js`) use files created on the spot, also without internet. What can only be seen in Premiere (dragging, Esc, disconnected panel) needs to be tested in Premiere.
+They test what can be tested outside Premiere: settings (backup, corrupted file), folders and shortcuts, cache, the `.mogrt` reader (including damaged files), the Premiere bridge with tricky names and `host/index.jsx` running on a "fake Premiere" (`tests/premiere-mock.js`). The online libraries (`tests/online-tests.js`) use simulated responses: no internet and no real keys. Pexels, Mixkit and Vecteezy (`tests/browser-tests.js`) use files created on the spot, also without internet. What can only be seen in Premiere (dragging, Esc, disconnected panel) needs to be tested in Premiere.
 
 ### Building the package
 
@@ -219,7 +220,7 @@ Builds `dist\HelmetLibrary-<version>.zip` with the extension, `instalar.bat`, `A
 - Shortcuts (links) are only followed if they point inside the same library; the previews folder can never be a shortcut.
 - No `eval`, no `innerHTML` with data and no scripts from the internet.
 - Network only through `net.js`: https, exact domains per site (checked on every redirect) and limits on time, size and redirects. A new preview domain also goes into the CSP in `index.html`; the tests require both lists to match.
-- Pexels and Mixkit are never accessed by code: the panel opens the page in the browser and copies the local file the person downloaded. When in doubt about the origin, it asks.
+- Pexels, Mixkit and Vecteezy are never accessed by code: the panel opens the page in the browser and copies the local file the person downloaded. When in doubt about the origin, it asks.
 - Keys never go into logs, error messages, saved searches or git.
 - **Text:** written in Portuguese inside `tr("…")` (or `N("…")` for stored sentences, shown
   later with `tr()`/`trMsg()`); the English translation lives in the `EN` dictionary in `client/js/i18n.js`.

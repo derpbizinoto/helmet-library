@@ -70,6 +70,16 @@
         };
     }
 
+    // texto digitado, sem caracteres de controle, espaços repetidos ou emoji cortado ao meio
+    function searchWords(s) {
+        return Array.from(text(s, 1000)).filter(function (c) { return !/^[\ud800-\udfff]$/.test(c); }).slice(0, 100).join("").replace(/\s+/g, " ").trim();
+    }
+
+    // as mesmas palavras, em minúsculas, sem símbolos e com hífen: "Sunset Beach!" → sunset-beach
+    function slugWords(s) {
+        return searchWords(s.toLowerCase().replace(/['’]/g, "").replace(/[\u0000-\u002f\u003a-\u0060\u007b-\u00bf\u2000-\u206f]+/g, " ")).replace(/ /g, "-");
+    }
+
     // extensão escrita no endereço ("" se não houver)
     function extOf(url) {
         var m = /\.([a-z0-9]{2,5})$/i.exec(String(url).split(/[?#]/)[0]);
@@ -99,10 +109,8 @@
             return "“" + c.title + "”" + (c.author ? tr(" por {0}", c.author) : "") + ", " + link(c.bank, c.pageUrl) + ". " + link(c.license, c.licenseUrl);
         },
         isBrowser: function (bank) { return !!bank && bank.mode === "browser"; },
-        // texto digitado, sem caracteres de controle, espaços repetidos ou emoji cortado ao meio
-        searchWords: function (s) {
-            return Array.from(text(s, 1000)).filter(function (c) { return !/^[\ud800-\udfff]$/.test(c); }).slice(0, 100).join("").replace(/\s+/g, " ").trim();
-        },
+        searchWords: searchWords,
+        slugWords: slugWords,
         // todos os campos da chave preenchidos?
         hasKeys: function (bank, keys) { return bank.credentials.every(function (c) { return !!keys[c]; }); },
         // tem tudo o que precisa para buscar?

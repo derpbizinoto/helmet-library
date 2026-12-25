@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer. Também busca em bancos online gratuitos (Pixabay, Coverr e Openverse) e importa o que você baixar do Pexels e do Mixkit no navegador.
+Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer. Também busca em bancos online gratuitos (Pixabay, Coverr e Openverse) e importa o que você baixar do Pexels, do Mixkit e do Vecteezy no navegador.
 
 Usa a mesma identidade visual do Helmet DL e do Helmet Cutter: tema Clássico (Violet Terminal com degradês sutis), Geo em caixa alta no nome e Roboto no resto.
 
@@ -69,6 +69,7 @@ A seção **Online** da barra lateral busca em sites de assets gratuitos sem sai
 | [Openverse](https://openverse.org/) | efeitos sonoros e áudios do Freesound; fotos do WordPress e obras dos museus Met e de Cleveland (só CC0, domínio público e CC BY) | opcional | 10 buscas por dia sem credencial |
 | [Pexels](https://www.pexels.com/) | vídeos e fotos, pelo navegador | não usa | — |
 | [Mixkit](https://mixkit.co/) | vídeos, músicas e efeitos sonoros, pelo navegador | não usa | — |
+| [Vecteezy](https://www.vecteezy.com/) | vídeos e fotos gratuitos, pelo navegador | não usa | — |
 
 - **Chave:** cada pessoa usa a sua. Em **Configurações › Bancos online**, clique em **Onde conseguir a chave**, cole e clique em **Testar**.
 - **Busca:** o Pixabay busca quando você para de digitar ou aperta Enter; o Coverr e o Openverse só com **Enter**, para poupar o limite. Os resultados ficam guardados por até 24 horas, então repetir uma busca não gasta o limite.
@@ -80,18 +81,18 @@ A seção **Online** da barra lateral busca em sites de assets gratuitos sem sai
 
 ![Efeitos sonoros do Openverse, tocando direto da internet](docs/screenshots/pt/online-openverse.png)
 
-#### Pexels e Mixkit (abrem no navegador)
+#### Pexels, Mixkit e Vecteezy (abrem no navegador)
 
-Esses dois não têm API disponível para o painel e proíbem formas de coleta automática. Por isso **quem busca e baixa é você, no navegador**: o painel só abre a página e importa o arquivo que você baixou.
+Esses sites não têm uma API que o painel possa usar com segurança (no Vecteezy, os termos não deixam claro se pode) e proíbem formas de coleta automática. Por isso **quem busca e baixa é você, no navegador**: o painel só abre a página e importa o arquivo que você baixou.
 
-1. Clique em **Pexels** ou **Mixkit**, escolha o tipo (vídeos ou fotos; vídeos, músicas ou efeitos sonoros), digite e aperte **Enter**. A busca abre numa janela compacta do navegador, sem abas, para deixar ao lado do Premiere. Em **Configurações › Bancos online** dá para escolher o navegador e desligar a janela compacta. Ela funciona no Brave, no Chrome e no Edge; nos outros, a busca abre numa aba comum. A janela compacta **baixa direto na pasta vigiada**, sem perguntar onde salvar: ela usa um perfil separado do navegador, sem os seus logins e extensões, guardado em `%LOCALAPPDATA%\Helmet Library\navegador`. O seu navegador de sempre não muda, e dá para desligar isso nas Configurações.
+1. Clique em **Pexels**, **Mixkit** ou **Vecteezy**, escolha o tipo (vídeos, fotos, músicas ou efeitos sonoros, conforme o site), digite e aperte **Enter**. A busca abre numa janela compacta do navegador, sem abas, para deixar ao lado do Premiere. Em **Configurações › Bancos online** dá para escolher o navegador e desligar a janela compacta. Ela funciona no Brave, no Chrome e no Edge; nos outros, a busca abre numa aba comum. A janela compacta **baixa direto na pasta vigiada**, sem perguntar onde salvar: ela usa um perfil separado do navegador, sem os seus logins e extensões, guardado em `%LOCALAPPDATA%\Helmet Library\navegador`. O seu navegador de sempre não muda, e dá para desligar isso nas Configurações.
 2. O painel passa a vigiar a pasta de Downloads do Windows por até 30 minutos (uma nova busca renova o prazo). **Parar** encerra na hora. O que já estava na pasta é ignorado, e as subpastas não são vigiadas.
-3. Baixe pelo site, normalmente. No fim do download, o arquivo é **copiado** para `Helmet Library\Pexels` ou `Helmet Library\Mixkit`, ao lado do projeto, e aparece no painel. O original continua na pasta de Downloads, e nada vai para a timeline sozinho.
+3. Baixe pelo site, normalmente. No fim do download, o arquivo é **copiado** para uma subpasta com o nome do site (como `Helmet Library\Pexels`), ao lado do projeto, e aparece no painel. O original continua na pasta de Downloads, e nada vai para a timeline sozinho.
 
 - **Origem:** o painel lê o registro que o navegador grava no arquivo (`Zone.Identifier`). Se só o nome parecer ser do site, ele **pergunta** antes. Arquivos de outros sites, ou sem nenhuma pista (por exemplo, renomeados e sem registro), são ignorados.
 - **Projeto:** se ele ainda não foi salvo, o arquivo fica na fila enquanto o painel estiver aberto. Se você trocar de projeto durante a espera, o painel pergunta antes de copiar.
 - **Repetidos:** o mesmo conteúdo não entra duas vezes no projeto, mesmo com outro nome. **.zip** não é extraído: o painel só avisa.
-- **Licença:** os créditos guardam o banco, a data e a página das licenças; autor e página do item ficam vazios quando não são conhecidos com segurança. No Mixkit a licença muda por item: vídeo *Restricted* é só para uso pessoal, e música não pode ir para TV, rádio, CD/DVD ou jogos. Confira na página do item.
+- **Licença:** os créditos guardam o banco, a data e a página das licenças; autor e página do item ficam vazios quando não são conhecidos com segurança. No Mixkit a licença muda por item: vídeo *Restricted* é só para uso pessoal, e música não pode ir para TV, rádio, CD/DVD ou jogos. Confira na página do item. No Vecteezy, a busca abre só com itens gratuitos; essa licença **exige crédito ao autor** e só vale para vídeos com orçamento de até US$ 1.000. O arquivo não traz o autor, então anote-o na página do item. Itens *Editorial* não podem ser usados em propaganda.
 - **Outra pasta:** em **Configurações › Bancos online › Downloads do navegador**.
 
 ### Formatos
@@ -174,9 +175,9 @@ premiere-helmet-library/
     banks.js               registro dos bancos online e o formato comum dos itens
     bank-pixabay.js, bank-coverr.js, bank-openverse.js   um conector por banco
     downloads.js           downloads na pasta do projeto e créditos
-    bank-pexels.js, bank-mixkit.js   bancos em modo navegador: endereços de busca e licença
+    bank-pexels.js, bank-mixkit.js, bank-vecteezy.js   bancos em modo navegador: endereços de busca e licença
     browser-watch.js       vigia da pasta de Downloads e origem de cada arquivo (sem tela)
-    browser-banks.js       tela do Pexels e do Mixkit: busca, espera, perguntas
+    browser-banks.js       tela do Pexels, do Mixkit e do Vecteezy: busca, espera, perguntas
     online.js              seção Online: busca, cards, downloads
     online-settings.js     Configurações › Bancos online
     menus.js               menus de clique direito e diálogo de confirmação
@@ -219,7 +220,7 @@ Gera `dist\HelmetLibrary-<versão>.zip` com a extensão, o `instalar.bat`, o `Ad
 - Atalhos (links) só são seguidos se apontarem para dentro da mesma biblioteca; a pasta de previews nunca pode ser um atalho.
 - Nada de `eval`, de `innerHTML` com dados ou de scripts da internet.
 - Rede só pelo `net.js`: https, domínios exatos por banco (conferidos em cada redirecionamento) e limites de tempo, tamanho e redirecionamentos. Um domínio novo de prévia entra também na CSP do `index.html`; os testes exigem que as duas listas batam.
-- Pexels e Mixkit nunca são acessados por código: o painel abre a página no navegador e copia o arquivo local que a pessoa baixou. Na dúvida sobre a origem, pergunta.
+- Pexels, Mixkit e Vecteezy nunca são acessados por código: o painel abre a página no navegador e copia o arquivo local que a pessoa baixou. Na dúvida sobre a origem, pergunta.
 - Chaves nunca vão para registro, mensagem de erro, busca guardada ou git.
 - **Textos:** escritos em português dentro de `tr("…")` (ou `N("…")` para frases guardadas, mostradas
   depois com `tr()`/`trMsg()`); a tradução para o inglês fica no dicionário `EN` de `client/js/i18n.js`.

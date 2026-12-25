@@ -1,5 +1,5 @@
 // client/js/browser-banks.js — Helmet Library
-// Tela dos bancos em modo navegador (Pexels, Mixkit): abre a busca no navegador, mostra que está
+// Tela dos bancos em modo navegador (Pexels, Mixkit, Vecteezy): abre a busca no navegador, mostra que está
 // aguardando o download, pergunta quando há dúvida e lista o que já foi importado no projeto.
 // Quem vigia a pasta é o browser-watch.js; quem copia é o downloads.js.
 

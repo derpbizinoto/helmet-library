@@ -1,6 +1,6 @@
 // client/js/downloads.js — Helmet Library
 // Baixa um item de banco online para a pasta de downloads e guarda os créditos dele. Também copia para
-// lá o que a pessoa baixou no navegador (Pexels, Mixkit): importFile.
+// lá o que a pessoa baixou no navegador (Pexels, Mixkit, Vecteezy): importFile.
 // Não depende do Premiere nem da tela. Exposto como window.HLDownloads.
 //
 //   <pasta> = "Helmet Library" ao lado do .prproj (projectDir)

@@ -1,4 +1,4 @@
-// tests/browser-tests.js — bancos em modo navegador (Pexels, Mixkit): endereços de busca, vigia da pasta
+// tests/browser-tests.js — bancos em modo navegador (Pexels, Mixkit, Vecteezy): endereços de busca, vigia da pasta
 // de Downloads, origem dos arquivos e cópia para o projeto. Sem internet: os arquivos são criados aqui.
 // O registro de origem do Windows (Zone.Identifier) é simulado, a não ser no teste que usa o de verdade.
 
@@ -14,7 +14,7 @@ const FROM_MIXKIT = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://mixkit.co/\r\
 
 module.exports = function ({ test, loadPanel, tmpDir, eq }) {
     const SCRIPTS = ["client/js/library.js", "client/js/net.js", "client/js/banks.js", "client/js/bank-pixabay.js", "client/js/bank-coverr.js",
-        "client/js/bank-openverse.js", "client/js/bank-pexels.js", "client/js/bank-mixkit.js", "client/js/browser-watch.js", "client/js/downloads.js"];
+        "client/js/bank-openverse.js", "client/js/bank-pexels.js", "client/js/bank-mixkit.js", "client/js/bank-vecteezy.js", "client/js/browser-watch.js", "client/js/downloads.js"];
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const until = async (ok, what) => {
         for (let i = 0; i < 200; i++) { if (ok()) return; await sleep(15); }
@@ -71,7 +71,7 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
             assert.ok(net.isAllowedUrl(b.license.url, b.hosts.page));
             assert.ok(!b.search && !b.resolve && !b.hosts.api.length && !b.hosts.download.length, "nada é pedido ao site por código");
         });
-        eq(s.ctx.HLBanks.all().map((b) => [b.id, s.ctx.HLBanks.isBrowser(b)]), [["pixabay", false], ["coverr", false], ["openverse", false], ["pexels", true], ["mixkit", true]]);
+        eq(s.ctx.HLBanks.all().map((b) => [b.id, s.ctx.HLBanks.isBrowser(b)]), [["pixabay", false], ["coverr", false], ["openverse", false], ["pexels", true], ["mixkit", true], ["vecteezy", true]]);
     });
 
     test("navegador: origem pelo registro do Windows, sem cair em domínio parecido", () => {
@@ -101,6 +101,19 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
         eq([page("https://www.pexels.com/photo/flor-38814719/?token=abc", "pexels-ana-38814719.jpg"), page("https://www.pexels.com/photo/flor-999/", "pexels-ana-38814719.jpg"),
             page("https://www.pexels.com/", "pexels-ana-1.jpg"), page("https://mal.com/photo/flor-38814719/", "pexels-ana-38814719.jpg")],
             ["https://www.pexels.com/photo/flor-38814719/", "", "", ""]);
+    });
+
+    test("vecteezy: busca já com o filtro gratuito, e origem pelo registro ou pelo nome", () => {
+        const s = setup(), b = s.bank("vecteezy");
+        eq([b.searchUrl("video", "Sunset beach", "pt"), b.searchUrl("photo", "céu azul", "pt"), b.searchUrl("video", "Sunset beach", "en"), b.searchUrl("photo", "a/../b?license-free=false", "en")], [
+            "https://pt.vecteezy.com/videos-gratis/sunset-beach?license-free=true", "https://pt.vecteezy.com/fotos-gratis/c%C3%A9u-azul?license-free=true",
+            "https://www.vecteezy.com/free-videos/sunset-beach?license-free=true", "https://www.vecteezy.com/free-photos/a-b-license-free-false?license-free=true"]);
+        eq([b.searchUrl("video", " /// ", "pt"), b.searchUrl("site", "x", "pt"), b.searchUrl("constructor", "x", "en")], ["", "", ""]);
+        const from = (host, name) => { const o = s.W.origin(URL, s.banks, s.W.parseZone("[ZoneTransfer]\r\nZoneId=3\r\n" + (host ? "HostUrl=" + host + " \r\n" : "")), name); return o && [o.bank.id, o.sure]; };
+        eq(from("https://pt.vecteezy.com/", "x.mov"), ["vecteezy", true]);
+        for (const n of ["vecteezy_sand-beach-at-red-sunset_67566194.mov", "vecteezy_cerulean-expansive-view-of-tranquil-ocean-waters-under-a_76275454.jpg", "vecteezy_flor_12 (1).jpg"]) eq(from("", n), ["vecteezy", false], n);
+        for (const bad of ["https://vecteezy.com.exemplo.com/", "https://falsovecteezy.com/"]) assert.strictEqual(from(bad, "vecteezy_flor_12.jpg"), null, bad);
+        assert.ok(/crédito/.test(b.licenseNote) && /1\.000/.test(b.licenseNote));
     });
 
     test("navegador: ignora o que já existia, os temporários e o que não tem relação", async () => {

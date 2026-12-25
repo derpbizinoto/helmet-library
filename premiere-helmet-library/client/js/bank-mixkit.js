@@ -28,9 +28,9 @@
 
     // O site usa as palavras no endereço, separadas por hífen: "Sunset beach" → sunset-beach
     bank.searchUrl = function (type, text) {
-        var words = window.HLBanks.searchWords(text.toLowerCase().replace(/['’]/g, "").replace(/[\u0000-\u002f\u003a-\u0060\u007b-\u00bf\u2000-\u206f]+/g, " "));
+        var words = window.HLBanks.slugWords(text);
         if (!words || !Object.prototype.hasOwnProperty.call(PATHS, type)) return "";
-        return "https://mixkit.co/" + PATHS[type] + "/discover/" + encodeURIComponent(words.replace(/ /g, "-")) + "/";
+        return "https://mixkit.co/" + PATHS[type] + "/discover/" + encodeURIComponent(words) + "/";
     };
 
     window.HLBanks.add(bank);

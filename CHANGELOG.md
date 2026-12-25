@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- ★ **Vecteezy na seção Online, pelo navegador:** vídeos e fotos, no mesmo modo do Pexels e do Mixkit. A busca já abre só
+  com itens gratuitos, e o painel avisa que a licença exige crédito e limita o orçamento do vídeo a US$ 1.000.
 - ★ **Imagens no Openverse:** fotos do WordPress Photo Directory e obras do Met Museum e do Cleveland Museum of Art,
   com prévia, download e crédito. O tipo (Áudios ou Imagens) é escolhido no filtro: cada busca é de um tipo só, e trocar o
   tipo espera o Enter, para não gastar o limite diário sem querer. Os áudios continuam iguais.
