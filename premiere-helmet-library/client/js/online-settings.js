@@ -5,7 +5,7 @@
 (function (app) {
     "use strict";
 
-    var els = app.els, h = app.h, icon = app.icon, fill = app.fill, BK = app.BK, HL = app.HL, state = app.state;
+    var els = app.els, h = app.h, icon = app.icon, fill = app.fill, BK = app.BK, HL = app.HL, L = app.L, state = app.state;
 
     var FIELD_LABEL = { key: N("Chave da API"), client_id: "Client ID", client_secret: "Client Secret" };
     var notes = {};   // banco → { text, kind } resultado do último teste
@@ -85,10 +85,69 @@
         ]);
     }
 
+    // Pasta onde o navegador salva os downloads (Pexels e Mixkit)
+    function watchRow() {
+        var where = h("span", { className: "path" });
+        var change = h("button", { className: "btn btn-secondary btn-sm" }, [icon("i-folder-open"), tr("Escolher outra")]);
+        var reset = h("button", { className: "btn btn-secondary btn-sm", disabled: !app.cfg.watchDir }, [tr("Usar a do Windows")]);
+        function set(dir) {
+            app.cfg.watchDir = dir;
+            app.save();
+            app.stopBrowserWatch();   // a próxima busca já vigia a pasta nova
+            renderBankSettings();
+        }
+        change.addEventListener("click", function () {
+            var dir = L.demo ? null : app.pickFolder(tr("Escolha a pasta de downloads do navegador"));
+            if (dir) set(L.path.resolve(dir));
+        });
+        reset.addEventListener("click", function () { set(""); });
+        if (L.demo) where.textContent = "%USERPROFILE%\\Downloads";
+        else app.watchedFolder().then(function (dir) { where.textContent = dir; });
+        return h("div", { className: "bank-row" }, [
+            h("div", { className: "bank-head" }, [h("b", null, [tr("Downloads do navegador")])]),
+            h("div", { className: "bank-key" }, [change, reset]),
+            h("p", { className: "hint bank-note" }, trParts("Pexels e Mixkit abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).", where))
+        ]);
+    }
+
+    function switchRow(input, label, note) {
+        return h("label", { className: "switch-row" }, [
+            h("span", { className: "switch-text" }, [label, h("small", null, [note])]),
+            h("span", { className: "switch" }, [input, h("span", { className: "slider-ui" })])
+        ]);
+    }
+
+    // Navegador que abre as buscas do Pexels e do Mixkit
+    var browsers = null;   // os instalados; procurados uma vez, ao abrir as configurações
+    function browserRow() {
+        var cfg = app.cfg;
+        var select = h("select", { className: "input", id: "setBrowser" }, [h("option", { value: "default" }, [tr("Padrão do Windows")])]);
+        var label = h("label", null, [tr("Navegador das buscas")]);
+        label.htmlFor = "setBrowser";
+        select.addEventListener("change", function () { cfg.browser = select.value; app.save(); });
+        if (!browsers) browsers = L.demo ? Promise.resolve([]) : L.listBrowsers();
+        browsers.then(function (list) {
+            list.forEach(function (b) { select.appendChild(h("option", { value: b.id }, [b.name])); });
+            select.value = list.some(function (b) { return b.id === cfg.browser; }) ? cfg.browser : "default";
+        });
+        var compact = h("input", { type: "checkbox", checked: cfg.compactWindow });
+        compact.addEventListener("change", function () { cfg.compactWindow = compact.checked; app.save(); });
+        var own = h("input", { type: "checkbox", checked: cfg.ownDownloads, disabled: !cfg.compactWindow });
+        own.addEventListener("change", function () { cfg.ownDownloads = own.checked; app.save(); });
+        compact.addEventListener("change", function () { own.disabled = !compact.checked; });
+        return h("div", { className: "bank-row" }, [
+            h("div", { className: "inline-field" }, [label, select]),
+            switchRow(compact, tr("Abrir em janela compacta"), tr("Sem abas, para deixar ao lado do Premiere (Brave, Chrome e Edge)")),
+            switchRow(own, tr("Baixar direto na pasta vigiada"), tr("Só na janela compacta, que usa um perfil separado, sem os seus logins e extensões. O seu navegador não muda."))
+        ]);
+    }
+
     function renderBankSettings() {
         var rows = BK.all().filter(function (b) { return b.credentials.length; }).map(bankRow);
         var file = app.onlineStore ? app.onlineStore.keysFile : "%APPDATA%\\Helmet Library\\chaves.json";
         fill(els.bankSettings, rows.concat([
+            browserRow(),
+            watchRow(),
             h("p", { className: "hint" }, [tr("Os downloads vão para a pasta “{0}”, ao lado do arquivo do projeto aberto no Premiere.", HL.ONLINE.FOLDER_NAME)]),
             h("p", { className: "hint" }, trParts("As chaves ficam só neste computador, em {0}.", h("span", { className: "path" }, [file])))
         ]));

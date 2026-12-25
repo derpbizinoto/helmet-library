@@ -59,6 +59,10 @@
             expanded: [],             // pastas abertas na árvore
             lastView: null,           // { type: "folder", path } | { type: "favorites" } | { type: "online", bank }
             onlineDirs: [],           // pastas "Helmet Library" dos projetos: a primeira é a atual, as outras são antigas
+            watchDir: "",             // pasta de Downloads vigiada nos bancos do navegador ("": a do Windows)
+            browser: "default",       // navegador das buscas: "default" (o do Windows) | "brave" | "chrome" | "msedge"
+            compactWindow: true,      // abrir essas buscas numa janela sem abas, quando o navegador aceita
+            ownDownloads: true,       // a janela compacta baixa direto na pasta vigiada (perfil separado do navegador)
             projectLibrary: "",       // a biblioteca que acompanha o projeto aberto (id)
             cacheMode: "library",     // "library" (.helmet-previews dentro da biblioteca) | "system"
             useBin: true,             // importar numa bin "Helmet Library"
@@ -69,6 +73,7 @@
             dblClick: "timeline",     // "timeline" | "project"
             thumbSize: 168,
             sidebarWidth: 230,
+            previewHeight: 0,         // altura do preview de vídeo e imagem; 0 = automática
             volume: 0.8,
             filter: "all"
         },
@@ -96,6 +101,17 @@
             MAX_BATCH: 10,               // itens ainda não baixados num "Adicionar" só
             FOLDER_NAME: "Helmet Library", // pasta dos downloads, ao lado do .prproj
             TITLE_CHARS: 60              // tamanho do título no nome do arquivo
+        },
+
+        // ---------- bancos em modo navegador (Pexels, Mixkit) ----------
+        BROWSER: {
+            WATCH_MS: 30 * 60 * 1000,    // quanto tempo a pasta de Downloads é vigiada depois de uma busca
+            POLL_MS: 1500,               // de quanto em quanto tempo a pasta é conferida
+            STABLE_MS: 3000,             // sem mudar de tamanho por esse tempo: o download terminou
+            ORIGIN_WAIT_MS: 6000,        // espera pelo registro de origem, que o navegador grava no fim
+            WINDOW: "1000,760",          // tamanho pedido para a janela compacta (com o navegador já aberto, ele escolhe)
+            RETRY_MS: 5000,              // confere de novo se o projeto já foi salvo
+            TEMP: /\.(crdownload|part|partial|tmp|download|opdownload)$/i   // downloads pela metade
         },
 
         // ---------- previews ----------

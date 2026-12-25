@@ -2,7 +2,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-A CEP extension for Adobe Premiere Pro that turns folders on your computer into asset libraries (videos, sounds, images, MOGRTs, templates) available right in a panel, with preview and placing on the timeline by dragging or with one click. It also searches free online libraries (Pixabay, Coverr and Openverse). The idea is the same as Animation Composer's "User Library".
+A CEP extension for Adobe Premiere Pro that turns folders on your computer into asset libraries (videos, sounds, images, MOGRTs, templates) available right in a panel, with preview and placing on the timeline by dragging or with one click. It also searches free online libraries (Pixabay, Coverr and Openverse) and imports what you download from Pexels and Mixkit in your browser. The idea is the same as Animation Composer's "User Library".
 
 It uses the same visual identity as [Helmet DL](https://github.com/derpbizinoto/helmet-dl) and [Helmet Cutter](https://github.com/derpbizinoto/helmet-cutter): Classic theme (Violet Terminal with subtle gradients), Geo in caps for the name and Roboto everywhere else.
 
@@ -66,7 +66,9 @@ The **Online** section of the sidebar searches free asset sites without leaving 
 |---|---|---|---|
 | [Pixabay](https://pixabay.com/) | videos and images | free, required | informed by the site |
 | [Coverr](https://coverr.co/) | videos and music (free items only) | free, required | 50 requests per hour |
-| [Openverse](https://openverse.org/) | sound effects and audio from Freesound (CC0, public domain and CC BY only) | optional | 10 searches a day without credentials |
+| [Openverse](https://openverse.org/) | sound effects and audio from Freesound; photos from WordPress and art from the Met and Cleveland museums (CC0, public domain and CC BY only) | optional | 10 searches a day without credentials |
+| [Pexels](https://www.pexels.com/) | videos and photos, through the browser | not used | — |
+| [Mixkit](https://mixkit.co/) | videos, music and sound effects, through the browser | not used | — |
 
 - **Key:** each person uses their own. In **Settings › Online libraries**, click **Where to get the key**, paste it and click **Test**.
 - **Searching:** Pixabay searches when you stop typing or press Enter; Coverr and Openverse only on **Enter**, to save your limit. Results are kept for up to 24 hours, so repeating a search doesn't use up the limit.
@@ -74,8 +76,23 @@ The **Online** section of the sidebar searches free asset sites without leaving 
 - **Adding:** **Add**, Enter or double-click downloads the file and places it on the timeline; **Project only** downloads and imports. The button on the card only downloads (clicking again cancels). Online cards can't be dragged: once downloaded, the file can be dragged from the **Downloads** library.
 - **Where files go:** to a **Helmet Library** folder next to the open project's `.prproj`, with a subfolder for each site. The project must have been saved at least once. The folder shows up as the **Downloads** library and follows the open project; each project keeps its own copy. What's already there isn't downloaded again.
 - **Credits:** author, page and license of each download are saved in `.helmet-creditos.json` (hidden, in the same folder). Right-click to **Open source page** or **Copy credits**. CC BY audio **requires** giving credit to the author. Check each site's license before publishing.
+- **Openverse:** choose **Audio** or **Images** in the type filter. Audio and images share the daily limit, and each search is for one type only. Changing the type doesn't search by itself: press **Enter**. Loading more results also counts as a search.
 
 ![Sound effects from Openverse, playing from the internet](docs/screenshots/en/online-openverse.png)
+
+#### Pexels and Mixkit (open in the browser)
+
+These two have no API available to the panel and forbid forms of automated collection. So **you search and download in your browser**: the panel only opens the page and imports the file you downloaded.
+
+1. Click **Pexels** or **Mixkit**, choose the type (videos or photos; videos, music or sound effects), type and press **Enter**. The search opens in a compact browser window, without tabs, to keep next to Premiere. In **Settings › Online libraries** you can choose the browser and turn the compact window off. It works in Brave, Chrome and Edge; in others, the search opens in a regular tab. The compact window **downloads straight to the watched folder**, without asking where to save: it uses a separate browser profile, without your logins and extensions, kept in `%LOCALAPPDATA%\Helmet Library\navegador`. Your everyday browser doesn't change, and this can be turned off in Settings.
+2. The panel watches the Windows Downloads folder for up to 30 minutes (a new search renews the time). **Stop** ends it right away. What was already in the folder is ignored, and subfolders aren't watched.
+3. Download from the site as usual. When it finishes, the file is **copied** to `Helmet Library\Pexels` or `Helmet Library\Mixkit`, next to the project, and appears in the panel. The original stays in the Downloads folder, and nothing goes to the timeline by itself.
+
+- **Origin:** the panel reads the record the browser leaves on the file (`Zone.Identifier`). If only the name looks like the site's, it **asks** first. Files from other sites, or with no clue at all (for example, renamed and without the record), are ignored.
+- **Project:** if it hasn't been saved yet, the file stays in the queue while the panel is open. If you switch projects while waiting, the panel asks before copying.
+- **Duplicates:** the same content isn't added to the project twice, even under another name. **.zip** files aren't extracted: the panel only lets you know.
+- **License:** credits keep the site, the date and the license page; author and item page stay empty when they aren't known for sure. On Mixkit the license varies by item: *Restricted* videos are for personal use only, and music can't be used on TV, radio, CD/DVD or in games. Check the item's page.
+- **Another folder:** in **Settings › Online libraries › Browser downloads**.
 
 ### Formats
 
@@ -128,6 +145,7 @@ Folders are watched: new files show up on their own (the refresh button forces a
 - **Audio over 300 MB:** gets no waveform and plays through the simple player, without Pitch and Reverse (decoding the whole file would weigh too much on memory).
 - **Video with mismatched tracks:** a video needs a free V and A with the same number. Example: in a sequence with only V1/A1, with the playhead still, adding two audio files (the second creates A2) and then a video gives "There's no free track at the playhead", because the extension creates V2/A3 and looks for the V2/A2 pair. To work around it, move the playhead or create a video track by hand. Old behavior, kept on purpose in this version (item P1 in `AUDITORIA.md`).
 - **Online previews:** Pixabay sometimes answers for a few minutes that a video doesn't exist. The panel tries the other sizes; if none opens, click the card again later.
+- **Image size on Openverse:** WordPress photos come at up to 2048 px, and museum images are often smaller. That's fine for Full HD, but not for filling a 4K frame.
 - **Audio quality online:** Openverse provides Freesound's MP3 preview, not the original. On Coverr, the panel downloads the WAV when it's available and the MP3 when it isn't.
 - **Signing:** the extension isn't signed yet (`.zxp`), so the installer turns on `PlayerDebugMode`.
 
@@ -157,6 +175,9 @@ premiere-helmet-library/
     bank-pixabay.js, bank-coverr.js, bank-openverse.js   one connector per site
     downloads.js           downloads into the project folder and credits
     online.js              Online section: search, cards, downloads
+    bank-pexels.js, bank-mixkit.js   browser-mode sites: search addresses and license
+    browser-watch.js       watches the Downloads folder and finds each file's origin (no UI)
+    browser-banks.js       Pexels and Mixkit screen: search, waiting, questions
     online-settings.js     Settings › Online libraries
     menus.js               right-click menus and confirmation dialog
     settings.js            settings window
@@ -180,7 +201,7 @@ You need [Node.js](https://nodejs.org). In the project folder:
 node tests/run-tests.js
 ```
 
-They test what can be tested outside Premiere: settings (backup, corrupted file), folders and shortcuts, cache, the `.mogrt` reader (including damaged files), the Premiere bridge with tricky names and `host/index.jsx` running on a "fake Premiere" (`tests/premiere-mock.js`). The online libraries (`tests/online-tests.js`) use simulated responses: no internet and no real keys. What can only be seen in Premiere (dragging, Esc, disconnected panel) needs to be tested in Premiere.
+They test what can be tested outside Premiere: settings (backup, corrupted file), folders and shortcuts, cache, the `.mogrt` reader (including damaged files), the Premiere bridge with tricky names and `host/index.jsx` running on a "fake Premiere" (`tests/premiere-mock.js`). The online libraries (`tests/online-tests.js`) use simulated responses: no internet and no real keys. Pexels and Mixkit (`tests/browser-tests.js`) use files created on the spot, also without internet. What can only be seen in Premiere (dragging, Esc, disconnected panel) needs to be tested in Premiere.
 
 ### Building the package
 
@@ -198,6 +219,7 @@ Builds `dist\HelmetLibrary-<version>.zip` with the extension, `instalar.bat`, `A
 - Shortcuts (links) are only followed if they point inside the same library; the previews folder can never be a shortcut.
 - No `eval`, no `innerHTML` with data and no scripts from the internet.
 - Network only through `net.js`: https, exact domains per site (checked on every redirect) and limits on time, size and redirects. A new preview domain also goes into the CSP in `index.html`; the tests require both lists to match.
+- Pexels and Mixkit are never accessed by code: the panel opens the page in the browser and copies the local file the person downloaded. When in doubt about the origin, it asks.
 - Keys never go into logs, error messages, saved searches or git.
 - **Text:** written in Portuguese inside `tr("…")` (or `N("…")` for stored sentences, shown
   later with `tr()`/`trMsg()`); the English translation lives in the `EN` dictionary in `client/js/i18n.js`.

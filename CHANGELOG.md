@@ -1,5 +1,21 @@
 # Changelog — Helmet Library
 
+## Ainda não lançado
+
+- ★ **Imagens no Openverse:** fotos do WordPress Photo Directory e obras do Met Museum e do Cleveland Museum of Art,
+  com prévia, download e crédito. O tipo (Áudios ou Imagens) é escolhido no filtro: cada busca é de um tipo só, e trocar o
+  tipo espera o Enter, para não gastar o limite diário sem querer. Os áudios continuam iguais.
+- ★ **Pexels e Mixkit na seção Online, pelo navegador:** a busca abre numa janela compacta do navegador
+  (Brave, Chrome ou Edge; dá para escolher nas Configurações), você baixa pelo site e o painel
+  copia o arquivo para a pasta do projeto, onde ele funciona como qualquer arquivo local (prévia, arrastar, Adicionar). Nada é baixado desses sites por código nem vai sozinho para a timeline.
+- Depois de uma busca, a pasta de Downloads é vigiada por até 30 minutos, com botão **Parar**. A origem é
+  conferida pelo registro do Windows; na dúvida, o painel pergunta. Arquivos de outros sites são ignorados.
+- Projeto não salvo deixa o arquivo na fila; trocar de projeto durante a espera faz o painel perguntar.
+- **Configurações › Bancos online › Downloads do navegador:** escolha outra pasta para vigiar. A janela compacta
+  baixa direto nela, sem perguntar, usando um perfil separado (o navegador de uso normal não muda).
+- **Altura do preview ajustável:** arraste a borda de cima do preview; duplo clique volta ao tamanho automático.
+- Corrigido: em painel baixo, o preview cobria os cards e os controles ficavam sobre o rodapé.
+
 ## 1.3.0 — 2026-12-20 · bancos online
 
 - ★ **Seção Online na barra lateral:** busca no **Pixabay** (vídeos e imagens), no **Coverr** (vídeos e

@@ -52,7 +52,8 @@
         els.tree.appendChild(h("div", { className: "tree-section" }, [tr("Online")]));
         app.BK.all().forEach(function (bank) {
             var row = h("div", { className: "tree-row online", dataset: { bank: bank.id } }, [
-                h("span", { className: "twisty leaf" }), icon("i-globe"), h("span", { className: "label" }, [bank.name])
+                h("span", { className: "twisty leaf" }), icon("i-globe"), h("span", { className: "label" }, [bank.name]),
+                app.BK.isBrowser(bank) && h("span", { className: "opens-out", title: tr("Abre no navegador") }, [icon("i-external")])
             ]);
             row.style.paddingLeft = "0px";
             row.addEventListener("click", function () { app.openView({ type: "online", bank: bank.id }); });

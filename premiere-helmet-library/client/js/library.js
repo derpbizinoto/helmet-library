@@ -103,10 +103,11 @@
     var CHOICES = {
         cacheMode: ["library", "system"],
         dblClick: ["timeline", "project"],
+        browser: ["default", "brave", "chrome", "msedge"],
         filter: ["all", "video", "audio", "image", "mogrt", "other"]
     };
-    var BOOLEANS = ["useBin", "mirrorFolders", "includeSub", "showUnknown", "autoplay"];
-    var NUMBERS = { thumbSize: [110, 340], sidebarWidth: [150, 4000], volume: [0, 1] };
+    var BOOLEANS = ["useBin", "mirrorFolders", "includeSub", "showUnknown", "autoplay", "compactWindow", "ownDownloads"];
+    var NUMBERS = { thumbSize: [110, 340], sidebarWidth: [150, 4000], previewHeight: [0, 4000], volume: [0, 1] };
 
     function strings(arr) { return Array.isArray(arr) ? arr.filter(function (x) { return typeof x === "string" && x; }) : null; }
 
@@ -136,6 +137,7 @@
         if (!(isObject(v) && (v.type === "favorites" || (v.type === "folder" && typeof v.path === "string" && v.path) ||
             (v.type === "online" && typeof v.bank === "string" && /^[a-z]{2,20}$/.test(v.bank))))) cfg.lastView = null;
         if (typeof cfg.projectLibrary !== "string") cfg.projectLibrary = "";
+        if (typeof cfg.watchDir !== "string" || !path.isAbsolute(cfg.watchDir)) cfg.watchDir = "";
         cfg.onlineDirs = (strings(cfg.onlineDirs) || []).filter(function (d) { return path.isAbsolute(d); }).slice(0, 10);
         Object.keys(CHOICES).forEach(function (k) { if (CHOICES[k].indexOf(cfg[k]) < 0) cfg[k] = DEFAULTS[k]; });
         BOOLEANS.forEach(function (k) { if (typeof cfg[k] !== "boolean") cfg[k] = DEFAULTS[k]; });
@@ -672,6 +674,7 @@
     var PROGRAMS = {
         attrib: function () { return path.join(windowsDir(), "System32", "attrib.exe"); },
         explorer: function () { return path.join(windowsDir(), "explorer.exe"); },
+        reg: function () { return path.join(windowsDir(), "System32", "reg.exe"); },
         open: function () { return "/usr/bin/open"; }
     };
 
@@ -684,13 +687,112 @@
         } catch (e) { HL.log("attrib +h falhou em " + dir, e); }
     }
 
-    // Abre um programa e não espera por ele (Explorer, Finder).
-    function launch(exe, args) {
+    // Lê um valor do registro do Windows (nunca grava): Promise<texto> ("" se não existir)
+    function readRegistry(key, name) {
+        if (process.platform !== "win32") return Promise.resolve("");
+        return new Promise(function (resolve) {
+            try {
+                cp.execFile(PROGRAMS.reg(), ["query", key].concat(name ? ["/v", name] : ["/ve"]), { windowsHide: true, timeout: HL.PROGRAM_TIMEOUT_MS }, function (err, out) {
+                    resolve(err ? "" : registryValue(out));
+                });
+            } catch (e) { resolve(""); }
+        });
+    }
+
+    function registryValue(out) {
+        var m = /REG_(?:EXPAND_)?SZ[ \t]+(.+)/.exec(String(out || ""));
+        return m ? m[1].trim() : "";
+    }
+
+    // Navegadores que abrem um endereço em janela compacta (--app). Só estes são chamados pelo programa.
+    var BROWSERS = { brave: "Brave", chrome: "Google Chrome", msedge: "Microsoft Edge" };
+    var APP_PATHS = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\";
+
+    // "C:\…\brave.exe" --opções → { id, name, exe }, ou null se não for um dos navegadores acima
+    function parseBrowser(command) {
+        var m = /^"([^"]+\.exe)"|^(.+?\.exe)(?:\s|$)/i.exec(String(command || "").trim());
+        var exe = m ? m[1] || m[2] : "", id = path.basename(exe).toLowerCase().replace(/\.exe$/, "");
+        return path.isAbsolute(exe) && Object.prototype.hasOwnProperty.call(BROWSERS, id) ? { id: id, name: BROWSERS[id], exe: path.normalize(exe) } : null;
+    }
+
+    function installed(b) { return b ? existsAsync(b.exe).then(function (ok) { return ok ? b : null; }) : null; }
+
+    // id: "default" (o padrão do Windows) ou um dos BROWSERS. Promise<{ id, name, exe } | null>
+    function findBrowser(id) {
+        if (id === "default") {
+            return readRegistry("HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice", "ProgId").then(function (prog) {
+                return /^[\w.-]{1,120}$/.test(prog) ? readRegistry("HKCR\\" + prog + "\\shell\\open\\command") : "";
+            }).then(parseBrowser).then(installed);
+        }
+        if (!Object.prototype.hasOwnProperty.call(BROWSERS, id)) return Promise.resolve(null);
+        return readRegistry("HKCU\\" + APP_PATHS + id + ".exe").then(function (v) {
+            return v || readRegistry("HKLM\\" + APP_PATHS + id + ".exe");
+        }).then(parseBrowser).then(function (b) { return installed(b && b.id === id ? b : null); });
+    }
+
+    // Os que estão instalados neste computador
+    function listBrowsers() {
+        return Promise.all(Object.keys(BROWSERS).map(findBrowser)).then(function (list) { return list.filter(Boolean); });
+    }
+
+    // Perfil do navegador só da extensão, que baixa direto em downloadDir. O perfil de uso normal da pessoa
+    // não é lido nem alterado. Promise<{ dir, applied }>; applied: false se a janela já estava aberta com
+    // outra pasta (o navegador só lê a preferência ao abrir, e a gravaria por cima ao fechar).
+    function browserProfile(browser, downloadDir) {
+        var dir = path.join(path.dirname(systemCacheDir()), "navegador", browser.id);
+        var file = path.join(dir, "Default", "Preferences");
+        return Promise.all([
+            existsAsync(path.join(dir, "lockfile")),   // existe enquanto o perfil está aberto
+            p(fs.readFile, file, "utf8").then(function (s) { try { return JSON.parse(s); } catch (e) { return {}; } },
+                function (e) { if (e.code === "ENOENT") return {}; throw e; })
+        ]).then(function (r) {
+            var prefs = r[1] && typeof r[1] === "object" && !Array.isArray(r[1]) ? r[1] : {}, d = prefs.download || {};
+            if (d.default_directory === downloadDir && d.prompt_for_download === false) return { dir: dir, applied: true };
+            if (r[0]) return { dir: dir, applied: false };
+            d.default_directory = downloadDir;
+            d.prompt_for_download = false;
+            prefs.download = d;
+            mkdirp(path.dirname(file));
+            return p(fs.writeFile, file + ".helmet", JSON.stringify(prefs)).then(function () {
+                return p(fs.rename, file + ".helmet", file);
+            }).then(function () { return { dir: dir, applied: true }; });
+        });
+    }
+
+    // Abre o endereço (já conferido por quem chama). profileDir: opcional. failed(): o programa não abriu.
+    function openBrowser(browser, url, compact, profileDir, failed) {
+        var args = compact ? ["--app=" + url, "--window-size=" + HL.BROWSER.WINDOW] : [url];
+        if (profileDir) args.unshift("--user-data-dir=" + profileDir, "--no-first-run", "--no-default-browser-check");
+        launch(browser.exe, args, failed);
+    }
+
+    // Pasta de Downloads do Windows. A pessoa pode ter mudado de lugar: o endereço fica no registro
+    // (só leitura). Sem resposta, ou se a pasta não existir, vale a padrão do usuário.
+    var DOWNLOADS_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders";
+    var DOWNLOADS_ID = "{374DE290-123F-4565-9164-39C4925E467B}";
+
+    function expandFolder(out) {
+        var dir = String(out || "").replace(/%([^%]+)%/g, function (all, name) { return process.env[name] || all; });
+        return path.isAbsolute(dir) ? path.normalize(dir) : "";
+    }
+
+    function downloadsDir() {
+        var standard = path.join(os.homedir(), "Downloads");
+        if (process.platform !== "win32") return Promise.resolve(standard);
+        return readRegistry(DOWNLOADS_KEY, DOWNLOADS_ID).then(expandFolder).then(function (dir) {
+            return dir ? existsAsync(dir).then(function (ok) { return ok ? dir : standard; }) : standard;
+        });
+    }
+
+    // Abre um programa e não espera por ele (Explorer, Finder, navegador). failed: opcional
+    function launch(exe, args, failed) {
+        // o erro do Node repete os argumentos (o endereço da busca): só o código vai para o registro
+        function fail(e) { HL.warn("não abriu " + exe, e && e.code); if (failed) failed(); }
         try {
             var child = cp.spawn(exe, args, { detached: true, stdio: "ignore" });
-            child.on("error", function (e) { HL.warn("não abriu " + exe, e); });
+            child.on("error", fail);
             child.unref();
-        } catch (e) { HL.warn("não abriu " + exe, e); }
+        } catch (e) { fail(e); }
     }
 
     function reveal(pth) {
@@ -746,6 +848,13 @@
         toFileUrl: toFileUrl,
         reveal: reveal,
         openFolder: openFolder,
+        downloadsDir: downloadsDir,
+        findBrowser: findBrowser,
+        listBrowsers: listBrowsers,
+        browserProfile: browserProfile,
+        openBrowser: openBrowser,
+        _parseBrowser: parseBrowser,
+        _parseDownloads: function (out) { return expandFolder(registryValue(out)); },
         hideFile: hideFolder,   // attrib +h serve para arquivo também
         _programs: PROGRAMS,   // exposto para os testes automáticos
         fmtBytes: fmtBytes,

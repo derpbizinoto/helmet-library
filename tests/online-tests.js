@@ -330,6 +330,35 @@ module.exports = function ({ test, loadPanel, tmpDir, read, eq }) {
         eq([q.get("license"), q.get("source"), q.get("page_size"), s.https.calls[0].headers.Authorization], ["cc0,pdm,by", "freesound", "20", undefined]);
     });
 
+    const oi = (id, over) => Object.assign({
+        id, title: "Praia", creator: "Ana", foreign_landing_url: "https://wordpress.org/photos/photo/1/", url: "https://pd.w.org/2024/01/a.1-2048x1365.jpeg",
+        thumbnail: "https://api.openverse.org/v1/images/" + id + "/thumb/", license: "cc0", license_version: "1.0", license_url: "https://creativecommons.org/publicdomain/zero/1.0/",
+        filetype: "jpg", filesize: 99, width: 2048, height: 1365
+    }, over);
+
+    test("openverse: imagens numa busca só, das três fontes, e nada de fora", async () => {
+        const s = setup(() => json({ result_count: 30, page_count: 2, results: [
+            oi("a"),
+            oi("b", { url: "https://images.metmuseum.org/x.jpg", foreign_landing_url: "https://www.metmuseum.org/art/1", width: null, height: null, filesize: null }),
+            oi("c", { url: "https://openaccess-cdn.clevelandart.org/1/1_web.jpg", foreign_landing_url: "https://clevelandart.org/art/1" }),
+            oi("d", { url: "https://live.staticflickr.com/1/1_b.jpg" }), oi("e", { url: "http://pd.w.org/x.jpg" }), oi("f", { license: "by-nc" }), oi("g", { license: "by-sa" }), null
+        ] }));
+        const b = s.bank("openverse");
+        const r = await b.search(s.net, { text: "praia", kind: "image", keys: {} });
+        assert.strictEqual(s.https.calls.length, 1);
+        const u = new URL(s.https.calls[0].url);
+        eq([u.pathname, u.searchParams.get("source"), u.searchParams.get("license")], ["/v1/images/", "wordpress,met,clevelandmuseum", "cc0,pdm,by"]);
+        eq(r.items.map((i) => [i.key, i.options[0].ext, i.width, i.license.name, !!i.pageUrl, !!i.thumb, !!i.preview]), [
+            ["online:openverse:image:a", "jpeg", 2048, "CC0 1.0", true, true, true], ["online:openverse:image:b", "jpg", 0, "CC0 1.0", true, true, true], ["online:openverse:image:c", "jpg", 2048, "CC0 1.0", true, true, true]
+        ]);
+        assert.strictEqual(r.next, 2);
+        s.https.calls.length = 0;
+        await b.search(s.net, { text: "x", kind: "all", keys: {} });
+        eq(s.https.calls.map((c) => new URL(c.url).pathname), ["/v1/audio/"], "nunca duas buscas de uma vez");
+        assert.ok(b.oneKind && b.kinds[0] === "audio", "abre em áudio, sem 'todos'");
+        assert.ok(s.ctx.HLBanks.all().filter((x) => x.oneKind).length === 1, "os outros bancos não mudam");
+    });
+
     test("openverse: credencial opcional vai por POST, vira token e é renovada uma vez", async () => {
         let n = 0;
         const s = setup((url, o) => /token\/$/.test(url) ? json({ access_token: "T" + ++n, expires_in: 36000 })

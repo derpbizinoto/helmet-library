@@ -64,24 +64,29 @@
     var cur = null;
     var filters = {};        // banco → filtro escolhido (o das pastas não muda)
     var blocked = {};        // banco → até quando esperar depois de um 429
-    var submitted = null;    // "banco|texto" confirmado com Enter (bancos com searchOnEnter)
+    var submitted = null;    // busca confirmada com Enter (bancos com searchOnEnter): searchMark
 
     function currentBank() { return app.isOnlineView() ? BK.get(state.view.bank) : null; }
 
-    function filterOf(bank) { return bank.kinds.length === 1 ? bank.kinds[0] : filters[bank.id] || "all"; }
+    function filterOf(bank) { return bank.kinds.length === 1 ? bank.kinds[0] : filters[bank.id] || (bank.oneKind ? bank.kinds[0] : "all"); }
     function setOnlineFilter(v) { var b = currentBank(); if (b) filters[b.id] = v; }
+
+    // com oneKind, trocar o tipo é outra busca e gasta o limite: também espera o Enter
+    function searchMark(bank) { return bank.id + "|" + (bank.oneKind ? filterOf(bank) : "") + "|" + app.searchText().slice(0, 100); }
 
     // filtro, caixa de busca e barra de origem conforme a tela aberta
     function syncOnlineUi() {
         var bank = currentBank();
         Array.prototype.forEach.call(els.filter.options, function (o) {
-            o.hidden = o.disabled = !!bank && (o.value === "all" ? bank.kinds.length === 1 : bank.kinds.indexOf(o.value) < 0);
+            o.hidden = o.disabled = !!bank && !BK.isBrowser(bank) && (o.value === "all" ? bank.kinds.length === 1 || !!bank.oneKind : bank.kinds.indexOf(o.value) < 0);
         });
-        els.filter.value = bank ? filterOf(bank) : app.cfg.filter || "all";
+        els.filter.disabled = BK.isBrowser(bank);   // o tipo é escolhido nos botões da busca
+        els.filter.value = BK.isBrowser(bank) ? "all" : bank ? filterOf(bank) : app.cfg.filter || "all";
         els.search.placeholder = bank ? tr("Buscar em {0}", bank.name) : tr("Buscar nesta pasta e subpastas");
         els.btnSubfolders.disabled = !!bank;
-        els.onlineBar.hidden = !bank;
-        if (!bank) { els.onlineFoot.hidden = true; return; }
+        app.syncBrowserUi();
+        els.onlineBar.hidden = !bank || BK.isBrowser(bank);
+        if (els.onlineBar.hidden) { els.onlineFoot.hidden = true; return; }
         var link = h("button", { className: "link-btn", title: bank.credit.url }, [bank.credit.text]);
         link.addEventListener("click", function () { openLink(bank.credit.url, bank.hosts.page); });
         fill(els.onlineBar, [h("span", null, [tr("Resultados de:")]), link].concat(bank.credit.note ? [h("span", null, [bank.credit.note])] : [],
@@ -136,6 +141,7 @@
             return markLocal(state.items).then(function (keys) { if (currentBank() === bank) keys.forEach(app.refreshTile); });
         }
         stopOnline();
+        if (BK.isBrowser(bank)) return app.loadBrowserBank(fresh);
         var c = cur = { bank: bank, text: text, kind: kind, lang: lang, next: null, token: window.HLNet.token(), status: "busy", err: null, left: null };
         state.items = [];
         state.sig = null;
@@ -146,7 +152,7 @@
             showResults(true);
             return Promise.resolve();
         }
-        var cacheOnly = !!bank.searchOnEnter && submitted !== bank.id + "|" + text;
+        var cacheOnly = !!bank.searchOnEnter && submitted !== searchMark(bank);
         if (!BK.ready(bank, bankKeys(bank))) c.status = "nokey";
         else if (!text && !bank.emptySearch) c.status = "hint";
         showResults(true);
@@ -195,7 +201,8 @@
     els.btnMore.addEventListener("click", function () { if (cur && cur.next && !cur.busy) nextPage(cur); });
 
     function submitOnline() {
-        submitted = state.view.bank + "|" + app.searchText().slice(0, 100);
+        if (BK.isBrowser(currentBank())) { app.searchInBrowser(); return; }
+        submitted = searchMark(currentBank());
         app.loadItems(true);
     }
 
@@ -208,6 +215,7 @@
     // O que aparece no lugar dos cards.
     function onlineEmpty() {
         var bank = currentBank(), st = cur ? cur.status : "busy";
+        if (BK.isBrowser(bank)) { app.browserEmpty(); return; }
         if (st === "nokey") {
             app.showEmpty("i-globe", [
                 h("b", null, [tr("Para buscar em {0}, use a sua chave gratuita.", bank.name)]),
@@ -284,8 +292,11 @@
         return projectDir().then(function (dir) {
             if (!dir) throw window.HLNet.error("NOPROJECT");
             return dl.prepare(dir);
-        }).then(function (dir) { curDir = dir; app.useProjectLibrary(dir); return dir; });
+        }).then(function (dir) { useDownloadDir(dir); return dir; });
     }
+
+    // a pasta (que já existe) passa a ser a biblioteca Downloads
+    function useDownloadDir(dir) { curDir = dir; app.useProjectLibrary(dir); }
 
     // Trocou de projeto: a biblioteca de downloads passa para a pasta dele, se já existir.
     // (nada é criado aqui; a pasta só nasce no primeiro download)
@@ -445,12 +456,12 @@
         return ok;
     }
 
-    // pasta do projeto: confere o que já foi baixado e apaga sobras de downloads interrompidos
-    syncProject();
-
     // ---------- usado pelos outros arquivos ----------
 
     app.BK = BK;
+    app.dl = dl;
+    app.projectDir = projectDir;
+    app.useDownloadDir = useDownloadDir;
     app.onlineNet = net;
     app.onlineStore = store;
     app.bankKeys = bankKeys;
@@ -471,4 +482,7 @@
     app.isDownloadPath = isDownloadPath;
     app.creditsOf = creditsOf;
     app.creditItems = creditItems;
+
+    // pasta do projeto: confere o que já foi baixado e apaga sobras de downloads interrompidos
+    syncProject();
 })(window.HLApp);

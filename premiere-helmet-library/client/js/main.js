@@ -80,6 +80,34 @@
         window.addEventListener("mouseup", up);
     });
 
+    // altura do preview: arrastar a borda de cima; duplo clique volta ao automático
+    function applyPreviewHeight() {
+        if (cfg.previewHeight) els.player.style.setProperty("--preview-h", cfg.previewHeight + "px");
+        else els.player.style.removeProperty("--preview-h");
+    }
+    applyPreviewHeight();
+    els.playerResize.addEventListener("mousedown", function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        var startY = e.clientY, startH = els.playerStage.getBoundingClientRect().height;
+        // só cresce sobre o que a grade tem de sobra: ela nunca some
+        var room = els.gridWrap.getBoundingClientRect().height - parseFloat(getComputedStyle(els.gridWrap).minHeight);
+        els.player.classList.add("resizing");
+        function move(ev) {
+            cfg.previewHeight = Math.round(Math.max(56, Math.min(startH + Math.max(0, room), startH + startY - ev.clientY)));
+            applyPreviewHeight();
+        }
+        function up() {
+            els.player.classList.remove("resizing");
+            window.removeEventListener("mousemove", move);
+            window.removeEventListener("mouseup", up);
+            save();
+        }
+        window.addEventListener("mousemove", move);
+        window.addEventListener("mouseup", up);
+    });
+    els.playerResize.addEventListener("dblclick", function () { cfg.previewHeight = 0; applyPreviewHeight(); save(); });
+
     // ======================================================================
     // início
     // ======================================================================
@@ -181,7 +209,7 @@
         setStatus(tr("Não foi possível salvar suas configurações (disco cheio ou sem permissão em {0}).", L.appDataDir()), "error");
     });
 
-    window.addEventListener("beforeunload", function () { app.cancelDownloads(); L.saveConfig(cfg, true); });
+    window.addEventListener("beforeunload", function () { app.cancelDownloads(); app.stopBrowserWatch(); L.saveConfig(cfg, true); });
 
     // ---------- usado pelos outros arquivos ----------
 

@@ -31,13 +31,13 @@
         btnSettings: $("btnSettings"),
         crumbPath: $("crumbPath"), crumbCount: $("crumbCount"), btnSubfolders: $("btnSubfolders"), btnRefresh: $("btnRefresh"),
         gridWrap: $("gridWrap"), grid: $("grid"), empty: $("emptyState"),
-        player: $("player"),
+        player: $("player"), playerResize: $("playerResize"), playerStage: $("playerStage"),
         size: $("sizeRange"), status: $("status"), btnImport: $("btnImport"), btnAdd: $("btnAdd"),
         menu: $("menu"),
         settings: $("settingsModal"), cacheHint: $("cacheHint"), cacheSize: $("cacheSize"), btnClearCache: $("btnClearCache"),
         setUseBin: $("setUseBin"), setMirror: $("setMirror"), setDblClick: $("setDblClick"),
         setAutoplay: $("setAutoplay"), setUnknown: $("setUnknown"), langSelect: $("langSelect"), versionNote: $("versionNote"),
-        bankSettings: $("bankSettings"), onlineBar: $("onlineBar"), onlineFoot: $("onlineFoot"), btnMore: $("btnMore"),
+        bankSettings: $("bankSettings"), onlineBar: $("onlineBar"), onlineFoot: $("onlineFoot"), browserBar: $("browserBar"), btnMore: $("btnMore"),
         ask: $("askModal"), askTitle: $("askTitle"), askText: $("askText"), askInput: $("askInput"),
         askOk: $("askOk"), askCancel: $("askCancel")
     };

@@ -329,7 +329,13 @@
         }
     }
 
-    function showPlayer() { els.player.hidden = false; }
+    function showPlayer() {
+        if (!els.player.hidden) return;
+        els.player.hidden = false;
+        // a grade diminuiu: o card clicado continua à vista (clicar nele de novo fecha o preview)
+        var tile = els.grid.children[state.focus];
+        if (tile) tile.scrollIntoView({ block: "nearest" });
+    }
 
     function clearSelection() {
         state.selected = {};

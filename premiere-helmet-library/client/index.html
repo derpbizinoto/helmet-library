@@ -5,7 +5,7 @@
     <!-- Rede de proteção: só os scripts da própria extensão rodam (nada embutido no HTML,
          nada da internet); imagens e mídia do disco (file:), geradas pelo painel (data:/blob:) ou
          miniaturas e prévias dos bancos online, só dos domínios exatos de cada conector (bank-*.js). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co; media-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co https://cdn.freesound.org; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co https://api.openverse.org https://cdn.freesound.org https://pd.w.org https://images.metmuseum.org https://openaccess-cdn.clevelandart.org; media-src 'self' file: data: blob: https://cdn.pixabay.com https://pixabay.com https://storage.coverr.co https://cdn.coverr.co https://cdn.freesound.org https://pd.w.org https://images.metmuseum.org https://openaccess-cdn.clevelandart.org; font-src 'self' file:; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Helmet Library</title>
     <link rel="stylesheet" href="css/style.css" />
@@ -20,6 +20,7 @@
             <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
             <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
             <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+            <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
             <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
             <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></symbol>
             <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
@@ -85,6 +86,7 @@
             </div>
 
             <div class="online-bar" id="onlineBar" hidden></div>
+            <div class="browser-bar" id="browserBar" hidden></div>
 
             <div class="grid-wrap" id="gridWrap" tabindex="0">
                 <div class="grid" id="grid"></div>
@@ -93,6 +95,7 @@
             </div>
 
             <div class="player" id="player" hidden>
+                <div class="player-resize" id="playerResize" title="Arraste para mudar a altura do preview (duplo clique: tamanho automático)"></div>
                 <div class="player-stage mode-none" id="playerStage">
                     <canvas id="waveCanvas"></canvas>
                     <video id="playerVideo" playsinline></video>
@@ -230,6 +233,9 @@
     <script src="js/bank-pixabay.js"></script>
     <script src="js/bank-coverr.js"></script>
     <script src="js/bank-openverse.js"></script>
+    <script src="js/bank-pexels.js"></script>
+    <script src="js/bank-mixkit.js"></script>
+    <script src="js/browser-watch.js"></script>
     <script src="js/downloads.js"></script>
     <script src="js/demo.js"></script>
     <script src="js/previews.js"></script>
@@ -241,6 +247,7 @@
     <script src="js/libraries.js"></script>
     <script src="js/menus.js"></script>
     <script src="js/online.js"></script>
+    <script src="js/browser-banks.js"></script>
     <script src="js/online-settings.js"></script>
     <script src="js/settings.js"></script>
     <script src="js/main.js"></script>

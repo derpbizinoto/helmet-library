@@ -54,7 +54,7 @@
             libraries: [{ id: "a", name: "Sons", path: ROOT_A }, { id: "b", name: "Templates", path: ROOT_B }],
             favorites: [ROOT_A + "\\Dramatic Approach 01.wav"], expanded: [ROOT_A], lastView: { type: "folder", path: ROOT_A },
             cacheMode: "library", useBin: true, mirrorFolders: true, includeSub: false, showUnknown: false,
-            autoplay: true, dblClick: "timeline", thumbSize: 168, sidebarWidth: 230, volume: 0.8, filter: "all", onlineDirs: [], projectLibrary: ""
+            autoplay: true, dblClick: "timeline", thumbSize: 168, sidebarWidth: 230, previewHeight: 0, volume: 0.8, filter: "all", onlineDirs: [], projectLibrary: "", watchDir: "", browser: "default", compactWindow: true, ownDownloads: true
         };
         return cfg;
     };

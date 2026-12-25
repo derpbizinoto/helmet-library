@@ -1,7 +1,9 @@
 // client/js/bank-openverse.js — Helmet Library
-// Conector do Openverse (efeitos sonoros e áudios livres). Documentação: https://api.openverse.org/v1/
-// Só licenças CC0, domínio público e CC BY, e só áudios do Freesound: os das outras fontes vêm de
-// domínios variados ou em formatos que o Premiere não importa.
+// Conector do Openverse (áudios e imagens livres). Documentação: https://api.openverse.org/v1/
+// Só licenças CC0, domínio público e CC BY, e só fontes com domínio de download fixo e conferido:
+//   áudio   Freesound (os das outras vêm de domínios variados ou em formatos que o Premiere não importa)
+//   imagem  WordPress Photo Directory, Met Museum e Cleveland Museum of Art
+// Fora de propósito: StockSnap (anuncia 5500 px e entrega 960), Rawpixel (WebP reduzido) e Wikimedia (429).
 // Funciona sem credencial (10 buscas por dia); com a credencial gratuita o limite é bem maior.
 
 (function () {
@@ -9,18 +11,22 @@
 
     var B = window.HLBanks;
 
+    var FILES = ["cdn.freesound.org", "pd.w.org", "images.metmuseum.org", "openaccess-cdn.clevelandart.org"];
     var bank = {
-        id: "openverse", name: "Openverse", kinds: ["audio"],
+        id: "openverse", name: "Openverse", kinds: ["audio", "image"],
+        oneKind: true,            // cada busca é de um tipo só: "todos" gastaria duas das 10 do dia
         needsKey: false,
         credentials: ["client_id", "client_secret"],
         keyPage: "https://api.openverse.org/v1/#tag/auth/operation/register",
         searchOnEnter: true,
         credit: { text: "Openverse", url: "https://openverse.org/", note: "Made with Openverse. Not endorsed or certified by Openverse." },
         hosts: {
-            api: ["api.openverse.org"], download: ["cdn.freesound.org"], thumb: [], preview: ["cdn.freesound.org"],
-            page: ["freesound.org", "openverse.org", "api.openverse.org"]
+            api: ["api.openverse.org"], download: FILES, thumb: ["api.openverse.org"], preview: FILES,
+            page: ["freesound.org", "openverse.org", "api.openverse.org", "wordpress.org", "www.metmuseum.org", "clevelandart.org"]
         }
     };
+
+    var SOURCES = { audio: "freesound", image: "wordpress,met,clevelandmuseum" };
 
     var LICENSE_NAME = { cc0: "CC0", pdm: "Public Domain Mark", by: "CC BY" };
     var PER_PAGE = 20;
@@ -43,11 +49,23 @@
         });
     }
 
-    function item(r) {
+    function license(r) {
+        return { name: LICENSE_NAME[r.license] + (r.license_version ? " " + r.license_version : ""), url: r.license_url };
+    }
+
+    function imageItem(r) {
+        return {
+            id: r.id, kind: "image", title: r.title, author: r.creator, pageUrl: r.foreign_landing_url, license: license(r),
+            thumb: r.thumbnail, preview: r.url, width: r.width, height: r.height,
+            options: [{ id: "file", url: r.url, ext: B.extOf(r.url) || r.filetype || "jpg", size: r.filesize, width: r.width, height: r.height }]
+        };
+    }
+
+    function audioItem(r) {
         var kbps = Math.round((Number(r.bit_rate) || 0) / 1000), ext = String(r.filetype || B.extOf(r.url) || "mp3");
         return {
             id: r.id, kind: "audio", title: r.title, author: r.creator, pageUrl: r.foreign_landing_url,
-            license: { name: LICENSE_NAME[r.license] + (r.license_version ? " " + r.license_version : ""), url: r.license_url },
+            license: license(r),
             preview: r.url, duration: (Number(r.duration) || 0) / 1000,
             format: ext.toUpperCase() + (kbps ? " " + kbps + " kbps" : ""),
             options: [{ id: "file", url: r.url, ext: ext, size: r.filesize }]
@@ -56,10 +74,11 @@
 
     // cursor: número da página
     bank.search = function (net, q, again) {
+        var kind = q.kind === "image" ? "image" : "audio", item = kind === "image" ? imageItem : audioItem;
         return accessToken(net, q.keys, q.token).then(function (auth) {
             return net.getJson({
-                url: "https://api.openverse.org/v1/audio/?" + B.query({
-                    q: q.text.slice(0, 100), page: q.cursor || 1, page_size: PER_PAGE, license: "cc0,pdm,by", source: "freesound"
+                url: "https://api.openverse.org/v1/" + (kind === "image" ? "images" : "audio") + "/?" + B.query({
+                    q: q.text.slice(0, 100), page: q.cursor || 1, page_size: PER_PAGE, license: "cc0,pdm,by", source: SOURCES[kind]
                 }), hosts: bank.hosts.api, headers: auth ? { Authorization: "Bearer " + auth } : {}, token: q.token
             }).then(function (r) {
                 var d = r.data, page = q.cursor || 1, left = r.headers["x-ratelimit-available-anon_search"];

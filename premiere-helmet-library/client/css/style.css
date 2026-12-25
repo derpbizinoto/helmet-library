@@ -452,7 +452,7 @@ input, textarea { user-select: text; }
 .sidebar-foot .btn { width: 100%; }
 
 /* principal */
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 
 .crumbs {
     display: flex; align-items: center; gap: var(--space-2);
@@ -468,7 +468,7 @@ input, textarea { user-select: text; }
 .crumb-count { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .icon-btn.toggle.on { color: var(--color-accent); background: rgba(137, 80, 217, 0.22); }
 
-.grid-wrap { flex: 1; min-height: 0; overflow-y: auto; position: relative; outline: none; }
+.grid-wrap { flex: 1; min-height: 100px; overflow-y: auto; position: relative; outline: none; }
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--tile-w), 1fr));
@@ -550,11 +550,14 @@ input, textarea { user-select: text; }
 .tile.folder .tile-foot > .icon { width: 14px; height: 14px; color: var(--color-accent); }
 
 /* player */
-.player { flex: 0 0 auto; border-top: 1px solid var(--color-border); background: var(--panel-fill); }
+/* faltando altura, quem encolhe é a imagem do preview: os controles e a grade continuam visíveis */
+.player { flex: 0 100 auto; min-height: 110px; display: flex; flex-direction: column; overflow: hidden; border-top: 1px solid var(--color-border); background: var(--panel-fill); }
 .player-stage {
     position: relative;
     height: 108px;
-    margin: var(--space-2) var(--space-3) 0;
+    flex: 0 1 auto;
+    min-height: 40px;
+    margin: 0 var(--space-3);
     border-radius: var(--radius-sm);
     background: #0C0812;
     overflow: hidden;
@@ -564,6 +567,12 @@ input, textarea { user-select: text; }
 .player-stage.mode-audio canvas { display: block; cursor: text; }
 .player-stage.mode-video video { display: block; cursor: text; }
 .player-stage.mode-image img { display: block; }
+.player > .seek-row, .player > .player-bar { flex: 0 0 auto; }
+.player-resize { flex: 0 0 auto; height: 10px; cursor: row-resize; display: flex; align-items: center; justify-content: center; }
+.player-resize::before { content: ""; width: 36px; height: 3px; border-radius: 2px; background: var(--color-border); }
+.player-resize:hover::before, .player.resizing .player-resize::before { background: var(--color-hover-line); }
+.player.audio .player-resize { visibility: hidden; } /* a forma de onda tem altura fixa */
+.player.resizing .player-stage { transition: none; pointer-events: none; }
 .player-empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 12px; color: var(--text-secondary); padding: 0 var(--space-4); text-align: center; }
 .player-stage.mode-none .player-empty { display: flex; }
 .wave-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-info); pointer-events: none; display: none; box-shadow: 0 0 6px rgba(120, 183, 255, 0.6); }
@@ -679,7 +688,8 @@ input, textarea { user-select: text; }
 /* painel baixo: o player encolhe para sobrar espaço para a grade */
 @media (max-height: 470px) {
     .player-stage { height: 56px; }
-    .player-stage.mode-video, .player-stage.mode-image { height: 38vh; }
+    .grid-wrap { min-height: 44px; }
+    .player-stage.mode-video, .player-stage.mode-image { height: var(--preview-h, 38vh); }
     .app-header { padding-top: 5px; padding-bottom: 5px; }
 }
 
@@ -687,7 +697,7 @@ input, textarea { user-select: text; }
 .push-right { margin-left: auto; }
 
 /* vídeo e imagem ganham um preview maior; áudio continua com a altura da forma de onda */
-.player-stage.mode-video, .player-stage.mode-image { height: clamp(150px, 42vh, 420px); }
+.player-stage.mode-video, .player-stage.mode-image { height: var(--preview-h, clamp(150px, 42vh, 420px)); }
 .player-stage { transition: height 0.15s ease-out; }
 
 /* barra de progresso com a minutagem */
@@ -724,7 +734,7 @@ input, textarea { user-select: text; }
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 @media (max-height: 470px) {
-    .player-stage.mode-video, .player-stage.mode-image { height: 38vh; }
+    .player-stage.mode-video, .player-stage.mode-image { height: var(--preview-h, 38vh); }
 }
 
 /* ---------- ajustes v1.2: áudio usa só a linha na forma de onda ---------- */
@@ -763,3 +773,22 @@ input, textarea { user-select: text; }
 .tile-progress.unknown { width: 30%; animation: hl-slide 1.2s linear infinite; }
 .copy-box { position: fixed; left: -999px; top: 0; }
 .player-stage.loading::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 30%; background: var(--color-accent); animation: hl-slide 1.2s linear infinite; }
+
+/* ---------- bancos em modo navegador (Pexels, Mixkit) ---------- */
+.browser-bar { padding: 6px var(--space-3); border-bottom: 1px solid var(--color-border); font-size: 12px; flex: 0 1 auto; min-height: 46px; max-height: 45%; overflow-y: auto; }
+/* aguardando: a observação da licença fica em uma linha (inteira ao passar o mouse) */
+.browser-row.license.short { flex-wrap: nowrap; }
+.browser-row.license.short span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browser-row.license .link-btn { flex: 0 0 auto; }
+.browser-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--space-2); padding: 3px 0; margin: 0; }
+.browser-row .grow { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.browser-row .btn-sm .icon { width: 13px; height: 13px; }
+.browser-row.waiting { color: var(--color-info); }
+.browser-row.ask { color: var(--color-warning); }
+.chip { height: 26px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 13px; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
+.chip:hover { border-color: var(--color-hover-line); color: var(--text-primary); }
+.chip.on { background: var(--color-border); border-color: var(--color-accent); color: var(--text-primary); }
+.pulse { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--color-info); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+.tree-row .opens-out { margin-left: auto; padding-right: var(--space-2); display: inline-flex; }
+.tree-row .opens-out .icon { width: 12px; height: 12px; color: var(--text-secondary); }

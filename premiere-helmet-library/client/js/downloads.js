@@ -1,5 +1,6 @@
 // client/js/downloads.js — Helmet Library
-// Baixa um item de banco online para a pasta de downloads e guarda os créditos dele.
+// Baixa um item de banco online para a pasta de downloads e guarda os créditos dele. Também copia para
+// lá o que a pessoa baixou no navegador (Pexels, Mixkit): importFile.
 // Não depende do Premiere nem da tela. Exposto como window.HLDownloads.
 //
 //   <pasta> = "Helmet Library" ao lado do .prproj (projectDir)
@@ -29,15 +30,25 @@
         return ext && types[ext] && types[ext].kind === kind ? ext : "";
     }
 
-    // Nome seguro no Windows: "título curto id" (sem extensão).
-    function safeName(title, id, max) {
+    // Texto que pode virar nome de arquivo no Windows ("arquivo" se não sobrar nada).
+    function safeTitle(title, max) {
         var t = String(title || "").normalize("NFC")
             .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, " ")
             .replace(/[<>:"\/\\|?*.%]/g, " ")      // o ponto também: "CON.x" é reservado e ".." sobe de pasta
             .replace(/\s+/g, " ").replace(/^[\s~]+/, "");
         t = Array.from(t).slice(0, max).join("").trim();
-        var key = String(id).replace(/[^\w-]/g, "").slice(0, 80) || "sem-id";
-        return (!t || RESERVED.test(t) ? "arquivo" : t) + " " + key;
+        return !t || RESERVED.test(t) ? "arquivo" : t;
+    }
+
+    // Nome seguro: "título curto id" (sem extensão).
+    function safeName(title, id, max) {
+        return safeTitle(title, max) + " " + (String(id).replace(/[^\w-]/g, "").slice(0, 80) || "sem-id");
+    }
+
+    // O começo do arquivo desmente a extensão? (programa, .zip ou página da web com nome de mídia)
+    function looksWrong(head, ext) {
+        var s = head.toString("latin1").replace(/^\u00ef\u00bb\u00bf/, "").trim().toLowerCase();
+        return s.slice(0, 2) === "mz" || s.slice(0, 4) === "pk\u0003\u0004" || ext !== "svg" && /^<(!doctype|html|\?xml)/.test(s);
     }
 
     // deps: { fs, path, net, types, titleChars, maxBytes, hide(arquivo) }
@@ -108,6 +119,7 @@
                     license: item.license.name, licenseUrl: item.license.url, date: new Date().toISOString(),
                     file: path.relative(root, file).replace(/\\/g, "/")
                 };
+                if (item.hash) b[recordKey(item)].hash = item.hash;   // para não importar o mesmo arquivo duas vezes
                 return saveBook(root);
             }, function () { return false; });
         }
@@ -163,6 +175,17 @@
             });
         }
 
+        // Cria a pasta do banco. A escolhida (root) não é recriada: pode ser um HD desligado.
+        function bankDir(root, dir) {
+            return call("stat", root).then(function () {
+                return call("mkdir", dir, { recursive: true });
+            }).then(function () {
+                return Promise.all([call("realpath", dir), call("realpath", root)]);
+            }).then(function (real) {
+                if (!inside(real[1], real[0])) throw error("DISK");   // a pasta do banco é um atalho para fora
+            });
+        }
+
         // q: { keys, token }. Promise<{ path, creditSaved }>
         function start(root, bank, item, option, q, onProgress) {
             var dir = path.join(root, bank.name);
@@ -170,13 +193,7 @@
             var part = path.join(dir, base + PART);
             return find([root], item).then(function (done) {
                 if (done) return { path: done, creditSaved: true };
-                // a pasta escolhida não é recriada (pode ser um HD desligado); só a do banco
-                return call("stat", root).then(function () {
-                    return call("mkdir", dir, { recursive: true });
-                }).then(function () {
-                    return Promise.all([call("realpath", dir), call("realpath", root)]);
-                }).then(function (real) {
-                    if (!inside(real[1], real[0])) throw error("DISK");   // a pasta do banco é um atalho para fora
+                return bankDir(root, dir).then(function () {
                     return call("unlink", part).catch(function () { /* sobra de um download interrompido */ });
                 }).then(function () {
                     return fetchPart(bank, item, option, q, part, onProgress, false);
@@ -185,6 +202,106 @@
                     return finish(part, file).then(function () { return addCredit(root, bank, item, file); }).then(function (saved) {
                         return { path: file, creditSaved: saved };
                     });
+                });
+            }).catch(function (e) { throw disk(e); });
+        }
+
+        // Copia lendo uma vez só: Promise<{ hash, bytes, head }>. O arquivo de destino não pode existir.
+        function copyHashed(from, to) {
+            return new Promise(function (resolve, reject) {
+                var hash = require("crypto").createHash("sha256"), bytes = 0, head = Buffer.alloc(0), failed = null, opened = false;
+                var input = fs.createReadStream(from), out = fs.createWriteStream(to, { flags: "wx" });
+                function fail(e) {
+                    if (failed) return;
+                    failed = e;
+                    input.destroy();
+                    out.destroy();
+                }
+                out.on("open", function () { opened = true; });
+                input.on("data", function (c) {
+                    bytes += c.length;
+                    hash.update(c);
+                    if (head.length < 64) head = Buffer.concat([head, c.slice(0, 64)]);
+                    if (bytes > deps.maxBytes) fail(error("TOO_BIG"));
+                });
+                input.on("error", function (e) { fail(error("SOURCE", { diskCode: e && e.code })); });
+                out.on("error", function (e) { fail(error("DISK", { diskCode: e && e.code })); });
+                // no Windows só dá para apagar depois de fechar
+                out.on("close", function () {
+                    if (!failed) return resolve({ hash: hash.digest("hex"), bytes: bytes, head: head });
+                    if (!opened) return reject(failed);
+                    fs.unlink(to, function () { reject(failed); });
+                });
+                input.pipe(out);
+            });
+        }
+
+        function hashOf(file) {
+            return new Promise(function (resolve) {
+                var hash = require("crypto").createHash("sha256"), input = fs.createReadStream(file);
+                input.on("data", function (c) { hash.update(c); });
+                input.on("error", function () { resolve(""); });
+                input.on("end", function () { resolve(hash.digest("hex")); });
+            });
+        }
+
+        // Arquivo já importado com o mesmo conteúdo: Promise<caminho | null>
+        function findCopy(root, hash) {
+            return book(root).then(function (b) {
+                return Object.keys(b).reduce(function (chain, k) {
+                    return chain.then(function (hit) {
+                        if (hit || b[k].hash !== hash) return hit;
+                        var full = inside(root, b[k].file);
+                        return exists(full).then(function (ok) { return ok ? full : null; });
+                    });
+                }, Promise.resolve(null));
+            }, function () { return null; });
+        }
+
+        // Dá ao .part o primeiro nome livre: "nome.ext", "nome (2).ext"… O nome é reservado antes da troca,
+        // então nada é sobrescrito. Se já existe um arquivo igual com esse nome, fica o que existe.
+        function placeCopy(part, dir, base, ext, copy, n) {
+            var file = path.join(dir, base + (n > 1 ? " (" + n + ")" : "") + "." + ext);
+            return call("open", file, "wx").then(function (fd) { return call("close", fd); }).then(function () {
+                return call("rename", part, file).then(function () { return { path: file, duplicate: false }; }, function (e) {
+                    return call("unlink", file).catch(function () { }).then(function () { throw e; });
+                });
+            }, function (e) {
+                if (e.code !== "EEXIST" || n >= 999) throw e;
+                return call("stat", file).then(function (st) { return st.isFile() && st.size === copy.bytes ? hashOf(file) : ""; }, function () { return ""; }).then(function (hash) {
+                    return hash === copy.hash ? { path: file, duplicate: true } : placeCopy(part, dir, base, ext, copy, n + 1);
+                });
+            });
+        }
+
+        // Copia para <root>\<Banco> um arquivo que a pessoa baixou no navegador. O original não é tocado.
+        // src: { path, ext, kind, sig (tamanho|data de quando foi conferido), pageUrl }
+        // Promise<{ path, duplicate, creditSaved }>. Erros: SOURCE (sumiu), CHANGED (mudou), TYPE, TOO_BIG, DISK
+        function importFile(root, bank, src) {
+            var type = Object.prototype.hasOwnProperty.call(deps.types, src.ext) ? deps.types[src.ext] : null;
+            if (!type || type.kind !== src.kind || bank.kinds.indexOf(src.kind) < 0) return Promise.reject(error("TYPE"));
+            var dir = path.join(root, bank.name), title = path.basename(src.path, path.extname(src.path));
+            var base = safeTitle(title, Math.max(8, Math.min(120, 225 - dir.length)));
+            var part = path.join(dir, base + PART);
+            var unchanged = function () {
+                return call("lstat", src.path).then(function (st) {
+                    if (!st.isFile() || st.size + "|" + st.mtime.getTime() !== src.sig) throw error("CHANGED");
+                }, function (e) { throw error("SOURCE", { diskCode: e && e.code }); });
+            };
+            return unchanged().then(function () { return bankDir(root, dir); }).then(function () {
+                return call("unlink", part).catch(function () { /* sobra de uma cópia interrompida */ });
+            }).then(function () { return copyHashed(src.path, part); }).then(function (copy) {
+                return unchanged().then(function () {
+                    if (looksWrong(copy.head, src.ext)) throw error("TYPE");
+                    return findCopy(root, copy.hash);
+                }).then(function (done) {
+                    return done ? { path: done, duplicate: true } : placeCopy(part, dir, base, src.ext, copy, 1);
+                }).then(function (res) {
+                    if (res.duplicate) return call("unlink", part).catch(function () { }).then(function () { return { path: res.path, duplicate: true, creditSaved: true }; });
+                    var item = { id: copy.hash.slice(0, 16), bank: bank.id, kind: src.kind, title: title, author: "", pageUrl: src.pageUrl || "", license: bank.license, hash: copy.hash };
+                    return addCredit(root, bank, item, res.path).then(function (saved) { return { path: res.path, duplicate: false, creditSaved: saved }; });
+                }, function (e) {
+                    return call("unlink", part).catch(function () { }).then(function () { throw e; });
                 });
             }).catch(function (e) { throw disk(e); });
         }
@@ -211,7 +328,7 @@
             }));
         }
 
-        return { start: start, prepare: prepare, find: find, credit: credit, cleanParts: cleanParts };
+        return { start: start, importFile: importFile, prepare: prepare, find: find, credit: credit, cleanParts: cleanParts };
     }
 
     // Pasta dos downloads de um projeto ("" se ele nunca foi salvo).

@@ -311,7 +311,7 @@ function panelSources() {
 }
 
 // arquivos da interface (os que rodam na tela, fora a parte Node de library.js)
-const UI_FILES = ["app.js", "tree.js", "grid.js", "host.js", "libraries.js", "menus.js", "online.js", "online-settings.js", "settings.js", "main.js"];
+const UI_FILES = ["app.js", "tree.js", "grid.js", "host.js", "libraries.js", "menus.js", "online.js", "browser-banks.js", "online-settings.js", "settings.js", "main.js"];
 
 test("robustez: navegar e gerar previews não usa leitura síncrona do disco", () => {
     const src = panelSources();
@@ -1101,6 +1101,7 @@ test("idioma: seletor nas Configurações, index.html em inglês por padrão", (
 });
 
 require("./online-tests")({ test, loadPanel, tmpDir, read, eq });
+require("./browser-tests")({ test, loadPanel, tmpDir, eq });
 
 // ---------------------------------------------------------------------------
 // Execução

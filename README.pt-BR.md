@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer. Também busca em bancos online gratuitos (Pixabay, Coverr e Openverse).
+Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em bibliotecas de recursos (vídeos, sons, imagens, MOGRTs, templates) acessíveis direto num painel, com preview e inserção na timeline por arrastar ou por um clique. A ideia é a mesma do "User Library" do Animation Composer. Também busca em bancos online gratuitos (Pixabay, Coverr e Openverse) e importa o que você baixar do Pexels e do Mixkit no navegador.
 
 Usa a mesma identidade visual do Helmet DL e do Helmet Cutter: tema Clássico (Violet Terminal com degradês sutis), Geo em caixa alta no nome e Roboto no resto.
 
@@ -66,7 +66,9 @@ A seção **Online** da barra lateral busca em sites de assets gratuitos sem sai
 |---|---|---|---|
 | [Pixabay](https://pixabay.com/) | vídeos e imagens | gratuita, obrigatória | informado pelo site |
 | [Coverr](https://coverr.co/) | vídeos e músicas (só os gratuitos) | gratuita, obrigatória | 50 pedidos por hora |
-| [Openverse](https://openverse.org/) | efeitos sonoros e áudios do Freesound (só CC0, domínio público e CC BY) | opcional | 10 buscas por dia sem credencial |
+| [Openverse](https://openverse.org/) | efeitos sonoros e áudios do Freesound; fotos do WordPress e obras dos museus Met e de Cleveland (só CC0, domínio público e CC BY) | opcional | 10 buscas por dia sem credencial |
+| [Pexels](https://www.pexels.com/) | vídeos e fotos, pelo navegador | não usa | — |
+| [Mixkit](https://mixkit.co/) | vídeos, músicas e efeitos sonoros, pelo navegador | não usa | — |
 
 - **Chave:** cada pessoa usa a sua. Em **Configurações › Bancos online**, clique em **Onde conseguir a chave**, cole e clique em **Testar**.
 - **Busca:** o Pixabay busca quando você para de digitar ou aperta Enter; o Coverr e o Openverse só com **Enter**, para poupar o limite. Os resultados ficam guardados por até 24 horas, então repetir uma busca não gasta o limite.
@@ -74,8 +76,23 @@ A seção **Online** da barra lateral busca em sites de assets gratuitos sem sai
 - **Adicionar:** **Adicionar**, Enter ou duplo clique baixa o arquivo e coloca na timeline; **Só no projeto** baixa e importa. O botão do card só baixa (clicar de novo cancela). Cards online não são arrastáveis: depois de baixado, o arquivo pode ser arrastado pela biblioteca **Downloads**.
 - **Onde ficam os arquivos:** numa pasta **Helmet Library** ao lado do `.prproj` aberto, com uma subpasta por banco. O projeto precisa ter sido salvo ao menos uma vez. A pasta aparece como a biblioteca **Downloads** e acompanha o projeto aberto; cada projeto guarda a própria cópia. O que já está lá não é baixado de novo.
 - **Créditos:** autor, página e licença de cada download ficam em `.helmet-creditos.json` (oculto, na mesma pasta). No clique direito há **Abrir página de origem** e **Copiar créditos**. Nos áudios CC BY, dar o crédito ao autor é **obrigatório**. Confira a licença de cada site antes de publicar.
+- **Openverse:** escolha **Áudios** ou **Imagens** no filtro de tipo. Os dois dividem o limite diário, e cada busca é de um tipo só. Trocar o tipo não busca sozinho: aperte **Enter**. Carregar mais resultados também conta como busca.
 
 ![Efeitos sonoros do Openverse, tocando direto da internet](docs/screenshots/pt/online-openverse.png)
+
+#### Pexels e Mixkit (abrem no navegador)
+
+Esses dois não têm API disponível para o painel e proíbem formas de coleta automática. Por isso **quem busca e baixa é você, no navegador**: o painel só abre a página e importa o arquivo que você baixou.
+
+1. Clique em **Pexels** ou **Mixkit**, escolha o tipo (vídeos ou fotos; vídeos, músicas ou efeitos sonoros), digite e aperte **Enter**. A busca abre numa janela compacta do navegador, sem abas, para deixar ao lado do Premiere. Em **Configurações › Bancos online** dá para escolher o navegador e desligar a janela compacta. Ela funciona no Brave, no Chrome e no Edge; nos outros, a busca abre numa aba comum. A janela compacta **baixa direto na pasta vigiada**, sem perguntar onde salvar: ela usa um perfil separado do navegador, sem os seus logins e extensões, guardado em `%LOCALAPPDATA%\Helmet Library\navegador`. O seu navegador de sempre não muda, e dá para desligar isso nas Configurações.
+2. O painel passa a vigiar a pasta de Downloads do Windows por até 30 minutos (uma nova busca renova o prazo). **Parar** encerra na hora. O que já estava na pasta é ignorado, e as subpastas não são vigiadas.
+3. Baixe pelo site, normalmente. No fim do download, o arquivo é **copiado** para `Helmet Library\Pexels` ou `Helmet Library\Mixkit`, ao lado do projeto, e aparece no painel. O original continua na pasta de Downloads, e nada vai para a timeline sozinho.
+
+- **Origem:** o painel lê o registro que o navegador grava no arquivo (`Zone.Identifier`). Se só o nome parecer ser do site, ele **pergunta** antes. Arquivos de outros sites, ou sem nenhuma pista (por exemplo, renomeados e sem registro), são ignorados.
+- **Projeto:** se ele ainda não foi salvo, o arquivo fica na fila enquanto o painel estiver aberto. Se você trocar de projeto durante a espera, o painel pergunta antes de copiar.
+- **Repetidos:** o mesmo conteúdo não entra duas vezes no projeto, mesmo com outro nome. **.zip** não é extraído: o painel só avisa.
+- **Licença:** os créditos guardam o banco, a data e a página das licenças; autor e página do item ficam vazios quando não são conhecidos com segurança. No Mixkit a licença muda por item: vídeo *Restricted* é só para uso pessoal, e música não pode ir para TV, rádio, CD/DVD ou jogos. Confira na página do item.
+- **Outra pasta:** em **Configurações › Bancos online › Downloads do navegador**.
 
 ### Formatos
 
@@ -128,6 +145,7 @@ As pastas são vigiadas: arquivos novos aparecem sozinhos (o botão de atualizar
 - **Áudio acima de 300 MB:** não ganha forma de onda e toca pelo player simples, sem Pitch e Reverse (decodificar o arquivo inteiro pesaria demais na memória).
 - **Vídeo com trilhas desencontradas:** um vídeo precisa de V e A livres com o mesmo número. Exemplo: numa sequência com só V1/A1, com a agulha parada, adicionar dois áudios (o segundo cria a A2) e depois um vídeo dá "Não há trilha livre na posição da agulha", porque a extensão cria V2/A3 e procura o par V2/A2. Para contornar, mova a agulha ou crie uma trilha de vídeo à mão. Comportamento antigo, mantido de propósito nesta versão (item P1 da `AUDITORIA.md`).
 - **Prévias online:** às vezes o Pixabay responde por alguns minutos que um vídeo não existe. O painel tenta os outros tamanhos; se nenhum abrir, clique no card de novo mais tarde.
+- **Tamanho das imagens do Openverse:** as fotos do WordPress vêm com até 2048 px, e as dos museus muitas vezes são menores. Serve para Full HD, mas não para preencher um quadro em 4K.
 - **Qualidade dos áudios online:** o Openverse entrega a prévia em MP3 do Freesound, não o original. No Coverr, o painel baixa o WAV quando ele está disponível e o MP3 quando não está.
 - **Assinatura:** a extensão ainda não é assinada (`.zxp`), por isso o instalador liga o `PlayerDebugMode`.
 
@@ -156,6 +174,9 @@ premiere-helmet-library/
     banks.js               registro dos bancos online e o formato comum dos itens
     bank-pixabay.js, bank-coverr.js, bank-openverse.js   um conector por banco
     downloads.js           downloads na pasta do projeto e créditos
+    bank-pexels.js, bank-mixkit.js   bancos em modo navegador: endereços de busca e licença
+    browser-watch.js       vigia da pasta de Downloads e origem de cada arquivo (sem tela)
+    browser-banks.js       tela do Pexels e do Mixkit: busca, espera, perguntas
     online.js              seção Online: busca, cards, downloads
     online-settings.js     Configurações › Bancos online
     menus.js               menus de clique direito e diálogo de confirmação
@@ -180,7 +201,7 @@ Precisa do [Node.js](https://nodejs.org). Na pasta do projeto:
 node tests/run-tests.js
 ```
 
-Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). Os bancos online (`tests/online-tests.js`) usam respostas simuladas: sem internet e sem chaves reais. O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
+Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). Os bancos online (`tests/online-tests.js`) usam respostas simuladas: sem internet e sem chaves reais. O Pexels e o Mixkit (`tests/browser-tests.js`) usam arquivos criados na hora, também sem internet. O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
 
 ### Gerar o pacote
 
@@ -198,6 +219,7 @@ Gera `dist\HelmetLibrary-<versão>.zip` com a extensão, o `instalar.bat`, o `Ad
 - Atalhos (links) só são seguidos se apontarem para dentro da mesma biblioteca; a pasta de previews nunca pode ser um atalho.
 - Nada de `eval`, de `innerHTML` com dados ou de scripts da internet.
 - Rede só pelo `net.js`: https, domínios exatos por banco (conferidos em cada redirecionamento) e limites de tempo, tamanho e redirecionamentos. Um domínio novo de prévia entra também na CSP do `index.html`; os testes exigem que as duas listas batam.
+- Pexels e Mixkit nunca são acessados por código: o painel abre a página no navegador e copia o arquivo local que a pessoa baixou. Na dúvida sobre a origem, pergunta.
 - Chaves nunca vão para registro, mensagem de erro, busca guardada ou git.
 - **Textos:** escritos em português dentro de `tr("…")` (ou `N("…")` para frases guardadas, mostradas
   depois com `tr()`/`trMsg()`); a tradução para o inglês fica no dicionário `EN` de `client/js/i18n.js`.

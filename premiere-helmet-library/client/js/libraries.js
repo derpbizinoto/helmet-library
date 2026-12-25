@@ -12,18 +12,18 @@
     // bibliotecas
     // ======================================================================
 
-    function pickFolder() {
+    function pickFolder(title) {
         if (!window.cep || !window.cep.fs) return null;
         var r = window.cep.fs.showOpenDialogEx ?
-            window.cep.fs.showOpenDialogEx(false, true, tr("Escolha a pasta da biblioteca"), "") :
-            window.cep.fs.showOpenDialog(false, true, tr("Escolha a pasta da biblioteca"), "");
+            window.cep.fs.showOpenDialogEx(false, true, title, "") :
+            window.cep.fs.showOpenDialog(false, true, title, "");
         if (!r || r.err || !r.data || !r.data.length) return null;
         return r.data[0];
     }
 
     function addLibrary() {
         if (L.demo) { setStatus(tr("Modo de demonstração: no Premiere abre o seletor de pastas."), "warning"); return; }
-        var dir = pickFolder();
+        var dir = pickFolder(tr("Escolha a pasta da biblioteca"));
         if (!dir) return;
         dir = L.path.resolve(dir);
         for (var i = 0; i < cfg.libraries.length; i++) {
@@ -199,6 +199,7 @@
     // ---------- usado pelos outros arquivos ----------
 
     app.useProjectLibrary = useProjectLibrary;
+    app.pickFolder = pickFolder;
     app.addLibrary = addLibrary;
     app.removeLibrary = removeLibrary;
     app.renameLibrary = renameLibrary;

@@ -5,6 +5,7 @@
 //
 // Conector:
 //   id, name, kinds          "pixabay", "Pixabay", ["video", "image"]
+//   oneKind                  (opcional) cada busca é de um tipo só: sem "todos", e trocar o tipo espera o Enter
 //   needsKey, credentials    ["key"] campos da chave (o rótulo de cada um fica em online-settings.js)
 //                            (needsKey false: a chave é opcional e só aumenta o limite)
 //   keyPage                  página onde se gera a chave
@@ -19,6 +20,16 @@
 //                            (q.fresh: o link anterior falhou, pedir um novo à API)
 //   test(net, keys)          -> Promise (falha se a chave não funcionar)
 //   cacheUntil(now)          (opcional) até quando um resultado pode ficar guardado
+//
+// Banco em modo navegador (mode: "browser"): sem API. Quem busca e baixa é a pessoa, no navegador; o
+// painel abre a página e importa o arquivo da pasta de Downloads (browser-watch.js, browser-banks.js).
+// Não tem search, resolve nem test, e nenhum domínio de api, download, thumb ou preview. No lugar:
+//   searches                 [{ id, label }] tipos de busca que o site oferece
+//   searchUrl(type, text, lang) -> endereço da página de resultados ("" se não sobrar texto)
+//   siteDomains              domínios que identificam a origem de um arquivo (valem os subdomínios)
+//   namePattern              (opcional) formato do nome dos arquivos do site, conferido em arquivos reais
+//   license, licenseNote     { name, url } página da licença e o aviso mostrado junto da busca
+//   searchTip                (opcional) dica mostrada junto da busca
 //
 // Item (o mesmo formato em todos):
 //   online: true, key, id, bank, kind, title, author, pageUrl, license: { name, url }, thumb, preview,
@@ -86,6 +97,11 @@
         creditText: function (c) {
             function link(text, url) { return text && url ? text + " (" + url + ")" : text || url || ""; }
             return "“" + c.title + "”" + (c.author ? tr(" por {0}", c.author) : "") + ", " + link(c.bank, c.pageUrl) + ". " + link(c.license, c.licenseUrl);
+        },
+        isBrowser: function (bank) { return !!bank && bank.mode === "browser"; },
+        // texto digitado, sem caracteres de controle, espaços repetidos ou emoji cortado ao meio
+        searchWords: function (s) {
+            return Array.from(text(s, 1000)).filter(function (c) { return !/^[\ud800-\udfff]$/.test(c); }).slice(0, 100).join("").replace(/\s+/g, " ").trim();
         },
         // todos os campos da chave preenchidos?
         hasKeys: function (bank, keys) { return bank.credentials.every(function (c) { return !!keys[c]; }); },
