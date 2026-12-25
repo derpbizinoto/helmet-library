@@ -91,6 +91,8 @@ Esses sites não têm uma API que o painel possa usar com segurança (no Vecteez
 2. O painel passa a vigiar a pasta de Downloads do Windows por até 30 minutos (uma nova busca renova o prazo). **Parar** encerra na hora. O que já estava na pasta é ignorado, e as subpastas não são vigiadas.
 3. Baixe pelo site, normalmente. No fim do download, o arquivo é **movido** para uma subpasta com o nome do site (como `Helmet Library\Pexels`), ao lado do projeto, e aparece no painel. Nada vai para a timeline sozinho. O arquivo só sai da pasta de Downloads depois de o painel conferir que a cópia no projeto é idêntica, e só se o registro do Windows mostrar que ele veio do site; na dúvida, é apenas copiado. A barra de baixo avisa quando o arquivo é movido. Para sempre copiar, desligue **Mover para o projeto** em **Configurações › Bancos online › Downloads do navegador**.
 
+![Arquivos baixados do Pexels já na pasta do projeto](docs/screenshots/pt/online-pexels.png)
+
 - **Origem:** o painel lê o registro que o navegador grava no arquivo (`Zone.Identifier`). Se só o nome parecer ser do site, ele **pergunta** antes. Arquivos de outros sites, ou sem nenhuma pista (por exemplo, renomeados e sem registro), são ignorados.
 - **Projeto:** se ele ainda não foi salvo, o arquivo fica na fila enquanto o painel estiver aberto. Se você trocar de projeto durante a espera, o painel pergunta antes de copiar.
 - **Repetidos:** o mesmo conteúdo não entra duas vezes no projeto, mesmo com outro nome. **.zip** não é extraído: o painel só avisa.

@@ -91,6 +91,8 @@ These sites have no API the panel can safely use (Vecteezy's terms don't make cl
 2. The panel watches the Windows Downloads folder for up to 30 minutes (a new search renews the time). **Stop** ends it right away. What was already in the folder is ignored, and subfolders aren't watched.
 3. Download from the site as usual. When it finishes, the file is **moved** to a subfolder named after the site (such as `Helmet Library\Pexels`), next to the project, and appears in the panel. Nothing goes to the timeline by itself. The file only leaves the Downloads folder after the panel checks that the copy in the project is identical, and only if the Windows record shows it came from the site; when in doubt, it is just copied. The bottom bar tells you when a file is moved. To always copy, turn off **Move to the project** in **Settings › Online libraries › Browser downloads**.
 
+![Files downloaded from Pexels, already in the project folder](docs/screenshots/en/online-pexels.png)
+
 - **Origin:** the panel reads the record the browser leaves on the file (`Zone.Identifier`). If only the name looks like the site's, it **asks** first. Files from other sites, or with no clue at all (for example, renamed and without the record), are ignored.
 - **Project:** if it hasn't been saved yet, the file stays in the queue while the panel is open. If you switch projects while waiting, the panel asks before copying.
 - **Duplicates:** the same content isn't added to the project twice, even under another name. **.zip** files aren't extracted: the panel only lets you know.
