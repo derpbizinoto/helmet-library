@@ -103,6 +103,11 @@
         add: function (bank) { list.push(bank); },
         all: function () { return list.slice(); },
         get: function (id) { return list.filter(function (b) { return b.id === id; })[0] || null; },
+        // Todos na ordem escolhida. Um banco que não está em order (novo) vai no fim, na ordem de registro.
+        ordered: function (order) {
+            function place(b) { var i = order.indexOf(b.id); return i < 0 ? order.length + list.indexOf(b) : i; }
+            return list.slice().sort(function (a, b) { return place(a) - place(b); });
+        },
         // Uma linha de créditos: “Título” por Autor, via Pixabay (página). Licença (link).
         creditText: function (c) {
             function link(text, url) { return text && url ? text + " (" + url + ")" : text || url || ""; }

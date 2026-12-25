@@ -106,7 +106,7 @@
         browser: ["default", "brave", "chrome", "msedge"],
         filter: ["all", "video", "audio", "image", "mogrt", "other"]
     };
-    var BOOLEANS = ["useBin", "mirrorFolders", "includeSub", "showUnknown", "autoplay", "compactWindow", "ownDownloads"];
+    var BOOLEANS = ["useBin", "mirrorFolders", "includeSub", "showUnknown", "autoplay", "compactWindow", "ownDownloads", "moveDownloads"];
     var NUMBERS = { thumbSize: [110, 340], sidebarWidth: [150, 4000], previewHeight: [0, 4000], volume: [0, 1] };
 
     function strings(arr) { return Array.isArray(arr) ? arr.filter(function (x) { return typeof x === "string" && x; }) : null; }
@@ -138,6 +138,9 @@
             (v.type === "online" && typeof v.bank === "string" && /^[a-z]{2,20}$/.test(v.bank))))) cfg.lastView = null;
         if (typeof cfg.projectLibrary !== "string") cfg.projectLibrary = "";
         if (typeof cfg.watchDir !== "string" || !path.isAbsolute(cfg.watchDir)) cfg.watchDir = "";
+        ["bankOrder", "hiddenBanks"].forEach(function (k) {
+            cfg[k] = (strings(cfg[k]) || []).filter(function (id, i, all) { return /^[a-z]{2,20}$/.test(id) && all.indexOf(id) === i; });
+        });
         cfg.onlineDirs = (strings(cfg.onlineDirs) || []).filter(function (d) { return path.isAbsolute(d); }).slice(0, 10);
         Object.keys(CHOICES).forEach(function (k) { if (CHOICES[k].indexOf(cfg[k]) < 0) cfg[k] = DEFAULTS[k]; });
         BOOLEANS.forEach(function (k) { if (typeof cfg[k] !== "boolean") cfg[k] = DEFAULTS[k]; });

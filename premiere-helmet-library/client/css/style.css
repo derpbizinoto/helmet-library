@@ -113,7 +113,6 @@ body {
     display: block;
 }
 
-.brand-text { min-width: 0; }
 
 h1 {
     margin: 0;
@@ -130,15 +129,6 @@ h1 {
     color: transparent;
 }
 
-.sub-info {
-    margin: 4px 0 0;
-    font-size: 12px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 
 /* ---------- área principal ---------- */
 
@@ -226,12 +216,6 @@ input[type="range"]:focus-visible {
 }
 .btn-secondary:hover:not(:disabled) { background: var(--bg-elevated); }
 
-.btn-danger {
-    background: var(--button-sheen), var(--color-danger);
-    color: var(--bg-primary);
-    padding: 0 var(--space-3);
-}
-.btn-danger:hover:not(:disabled) { background: var(--button-sheen), #F2557C; }
 
 .btn:active:not(:disabled) { filter: brightness(0.9); }
 
@@ -330,8 +314,6 @@ input[type="range"]:focus-visible {
 .field { margin-bottom: var(--space-4); }
 .field.last { margin-bottom: 0; }
 
-.two-col { display: flex; gap: var(--space-4); }
-.two-col > .field { flex: 1; min-width: 0; }
 
 .input {
     background: var(--bg-surface);
@@ -428,6 +410,11 @@ input, textarea { user-select: text; }
 }
 .tree-row:hover { background: rgba(137, 80, 217, 0.12); }
 .tree-row.selected { background: var(--nav-selected); }
+/* mudar a ordem arrastando */
+.moving { opacity: 0.5; }
+.drop-before { box-shadow: 0 -2px 0 0 var(--color-accent); }
+.drop-after { box-shadow: 0 2px 0 0 var(--color-accent); }
+body.reordering, body.reordering * { cursor: grabbing !important; user-select: none; }
 .tree-row .twisty {
     width: 18px; height: 18px; flex: 0 0 auto;
     display: inline-flex; align-items: center; justify-content: center;
@@ -689,7 +676,6 @@ input, textarea { user-select: text; }
 @media (max-height: 470px) {
     .player-stage { height: 56px; }
     .grid-wrap { min-height: 44px; }
-    .player-stage.mode-video, .player-stage.mode-image { height: var(--preview-h, 38vh); }
     .app-header { padding-top: 5px; padding-bottom: 5px; }
 }
 
@@ -748,6 +734,7 @@ input, textarea { user-select: text; }
 .player.narrow:not(.audio) .pitch-row { display: none; }
 
 /* ---------- bancos online ---------- */
+.bank-toggles { margin: 0 0 var(--space-4); }
 .bank-row { margin-bottom: var(--space-3); }
 .bank-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .bank-key { display: flex; gap: var(--space-2); flex-wrap: wrap; }
@@ -774,7 +761,7 @@ input, textarea { user-select: text; }
 .copy-box { position: fixed; left: -999px; top: 0; }
 .player-stage.loading::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 30%; background: var(--color-accent); animation: hl-slide 1.2s linear infinite; }
 
-/* ---------- bancos em modo navegador (Pexels, Mixkit) ---------- */
+/* ---------- bancos em modo navegador (Pexels, Mixkit, Vecteezy) ---------- */
 .browser-bar { padding: 6px var(--space-3); border-bottom: 1px solid var(--color-border); font-size: 12px; flex: 0 1 auto; min-height: 46px; max-height: 45%; overflow-y: auto; }
 /* aguardando: a observação da licença fica em uma linha (inteira ao passar o mouse) */
 .browser-row.license.short { flex-wrap: nowrap; }

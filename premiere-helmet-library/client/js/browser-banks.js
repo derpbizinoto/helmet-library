@@ -121,6 +121,11 @@
     function drop(item) { queue = queue.filter(function (q) { return q !== item; }); syncBrowserUi(); }
     function hold(item, why, dir) { item.why = why; item.dir = dir; syncBrowserUi(); }
 
+    function willMove(item) { return cfg.moveDownloads && item.file.sure; }
+    function busyText(item) { return willMove(item) ? tr("Movendo para o projeto: “{0}”…", item.file.name) : tr("Importando “{0}”…", item.file.name); }
+
+    // Com "moveDownloads", o original sai da pasta de Downloads, mas só se o registro do Windows mostrar que
+    // ele veio do site (file.sure). Se a pessoa é que confirmou a origem, é só cópia.
     // Copia para a pasta do projeto aberto, uma de cada vez. Se ele não é o da busca (ou acabou de ser
     // salvo), pergunta antes: item.dir é sempre a pasta que a pessoa viu ou de onde a busca partiu.
     var copying = Promise.resolve();
@@ -131,12 +136,16 @@
             return app.projectDir().then(function (dir) {
                 if (!dir) { hold(item, "unsaved", ""); return; }
                 if (!item.dir || !L.samePath(dir, item.dir)) { hold(item, "project", dir); return; }
-                setStatus(tr("Importando “{0}”…", item.file.name), "", true);
-                return app.dl.prepare(dir).then(function () { return app.dl.importFile(dir, item.file.bank, item.file); }).then(function (res) {
+                var move = willMove(item);
+                setStatus(busyText(item), "", true);
+                return app.dl.prepare(dir).then(function () { return app.dl.importFile(dir, item.file.bank, item.file, move); }).then(function (res) {
                     drop(item);
                     var name = L.path.basename(res.path);
-                    if (res.duplicate) setStatus(tr("“{0}” já estava importado neste projeto.", name), "warning");
+                    if (res.duplicate && res.moved) setStatus(tr("Já estava no projeto; o repetido saiu de Downloads: “{0}”.", name), "warning");
+                    else if (res.duplicate) setStatus(tr("“{0}” já estava importado neste projeto.", name), "warning");
                     else if (!res.creditSaved) setStatus(tr("O arquivo foi baixado, mas não deu para guardar os créditos dele."), "warning");
+                    else if (move && !res.moved) setStatus(tr("Importado, mas o original continua em Downloads: “{0}”.", name), "warning");
+                    else if (move) setStatus(tr("Movido de Downloads para o projeto: “{0}”.", name), "success");
                     else setStatus(tr("“{0}” importado para {1}.", name, item.file.bank.name), "success");
                     // o projeto pode ter mudado durante a cópia: a tela só acompanha o que está aberto
                     return app.projectDir().then(function (now) {
@@ -208,7 +217,7 @@
 
     function queueRow(item) {
         var name = item.file.name, bank = item.file.bank.name, text, yes = null;
-        if (item.why === "busy") text = tr("Importando “{0}”…", name);
+        if (item.why === "busy") text = busyText(item);
         else if (item.why === "unsaved") text = tr("“{0}” está na fila: salve o projeto do Premiere para importar.", name);
         else if (item.why === "error") { text = tr("“{0}”: {1}", name, tr(item.error)); yes = tr("Tentar de novo"); }
         else if (item.why === "project") {
@@ -263,7 +272,7 @@
         var bank = viewBank();
         app.showEmpty("i-external", [
             h("b", null, [tr("O {0} abre no seu navegador.", bank.name)]),
-            h("p", { className: "hint" }, [tr("Digite a busca, aperte Enter e baixe o arquivo pelo site. Quando o download terminar, ele aparece aqui, copiado para a pasta do projeto.")]),
+            h("p", { className: "hint" }, [tr("Digite a busca, aperte Enter e baixe o arquivo pelo site. Quando o download terminar, ele aparece aqui, na pasta do projeto.")]),
             bank.searchTip && h("p", { className: "hint" }, [tr(bank.searchTip)])
         ]);
     }

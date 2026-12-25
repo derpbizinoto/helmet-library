@@ -161,6 +161,12 @@ test("config: campos com tipo errado voltam para o padrão sem travar", () => {
     eq(cfg.campoNovo, { manter: true });
 });
 
+test("config: ordem e bancos desligados são conferidos", () => {
+    const L = loadLibrary(tmpDir("cfg"));
+    const cfg = L.sanitizeConfig({ libraries: [], bankOrder: ["mixkit", 3, "mixkit", "../x", "pexels"], hiddenBanks: "coverr" });
+    eq([cfg.bankOrder, cfg.hiddenBanks], [["mixkit", "pexels"], []]);
+});
+
 test("config: 'libraries' que não é lista conta como arquivo corrompido (não perde os dados)", () => {
     const L = loadLibrary(tmpDir("cfg"));
     assert.strictEqual(L.sanitizeConfig({ libraries: {} }), null);
@@ -932,21 +938,21 @@ test("arrastar: MOGRT entra no lugar da imagem (tempo exato e trilha) e fica sel
 });
 
 // Painel (host.js) + ponte + Premiere simulado: do começo do arrasto até a bin.
-function loadDrag(cfg) {
-    const host = loadHost(), dir = tmpDir("midia"), status = [], bridge = loadBridge(host);
+function loadDrag(cfg, hostOpts) {
+    const host = loadHost(hostOpts), dir = tmpDir("midia"), status = [], bridge = loadBridge(host);
     const ctx = { console, Promise, HLBridge: bridge, setTimeout: (f, ms) => setTimeout(f, ms / 100), tr: (s) => s, N: (s) => s };
     ctx.window = ctx;
     const button = () => ({ addEventListener() {} });
     ctx.HLApp = {
         HL: { log() {} }, BIN_NAME: "Helmet Library", inCEP: true, cfg: Object.assign({ useBin: true, mirrorFolders: true }, cfg), state: { items: [] },
-        L: { path, libraryOf: () => ({ name: "Vídeos", path: dir }) }, els: { btnAdd: button(), btnImport: button() }, setStatus: (m) => status.push(m), isFav: () => false
+        L: { path, libraryOf: () => ({ name: "Vídeos", path: dir }) }, els: { btnAdd: button(), btnImport: button() }, setStatus: (m) => status.push(m), isFav: () => false, refreshSelectionUi() {}
     };
     vm.createContext(ctx);
     vm.runInContext(read("client/js/host.js"), ctx, { filename: "host.js" });
     const root = host.app.project.rootItem;
     return {
         host, app: ctx.HLApp, root, status, bridge,
-        file: (n) => { const f = path.join(dir, n); fs.mkdirSync(path.dirname(f), { recursive: true }); touch(f); return { path: f, name: path.basename(n) }; },
+        file: (n, kind) => { const f = path.join(dir, n); fs.mkdirSync(path.dirname(f), { recursive: true }); touch(f); return { path: f, name: path.basename(n), kind }; },
         // onde está cada cópia do arquivo: "Helmet Library/Vídeos/Mar" ("" = raiz)
         where: (f) => copiesOf(root, f.path).map((c) => { const p = []; for (let b = c.parent; b && b !== root; b = b.parent) p.unshift(b.name); return p.join("/"); })
     };
@@ -1000,6 +1006,57 @@ test("arrastar arquivo comum: opção da bin desligada, e Premiere que não resp
     await pause(120);
     eq(d.where(f), ["Helmet Library"]);
     eq(d.where(g).sort(), ["", "Minha"], "na dúvida, não mexe");
+});
+
+// o que ficou em cada faixa: [nome, início, fim]
+const clipsOn = (tracks) => tracks.map((t) => t.clips.map((c) => [c.name, Math.round(c.start.seconds * 100) / 100, Math.round(c.end.seconds * 100) / 100]));
+
+test("adicionar vários: um depois do outro na mesma faixa, no lugar que cabe a fila inteira", async () => {
+    const d = loadDrag({}, { durations: { png: 5 } }), seq = d.host.app.project.activeSequence;
+    seq.playhead = 2;
+    const wall = new mock.ClipItem(path.resolve("fundo.mp4"), 4);
+    seq.videoTracks[0].overwriteClip(wall, 14);   // o 1º caberia na V1, a fila não
+    d.app.addFiles([d.file("a.mp4", "video"), d.file("b.png", "image"), d.file("c.mogrt", "mogrt"), d.file("d.mp4", "video")], true);
+    await pause(150);
+    eq(clipsOn(seq.videoTracks), [[["fundo.mp4", 14, 18]], [["a.mp4", 2, 12], ["b.png", 12, 17], ["c", 17, 22], ["d.mp4", 22, 32]], []]);
+    eq([d.host.app.project.imports.length, d.status[d.status.length - 1]], [3, "{0} arquivos adicionados."]);
+});
+
+test("adicionar vários: áudios em fila começam no quadro seguinte, sem cortar o fim do anterior", async () => {
+    const d = loadDrag({}, { durations: { wav: 1.01 } }), seq = d.host.app.project.activeSequence;
+    d.app.addFiles([d.file("a.wav", "audio"), d.file("b.wav", "audio"), d.file("c.wav", "audio")], true);
+    await pause(120);
+    eq(clipsOn(seq.audioTracks)[0].map((c) => c[1]), [0, 1.04, 2.08]);
+    eq(clipsOn(seq.audioTracks).slice(1), [[], []]);
+});
+
+test("adicionar vários: vídeo e áudio misturados, arquivo que falha e MOGRT comprido não cobrem nada", async () => {
+    const d = loadDrag(), seq = d.host.app.project.activeSequence;
+    const gone = d.file("sumiu.mp4", "video");
+    fs.unlinkSync(gone.path);
+    d.app.addFiles([d.file("a.mp4", "video"), gone, d.file("b.wav", "audio"), d.file("c.mp4", "video")], true);
+    await pause(150);
+    eq([clipsOn(seq.videoTracks)[0], clipsOn(seq.audioTracks)[0]], [[["a.mp4", 0, 10], ["c.mp4", 13, 23]], [["b.wav", 10, 13]]]);
+    assert.match(d.status[d.status.length - 1], /falharam/);
+
+    const m = loadDrag(), s2 = m.host.app.project.activeSequence;
+    const importMGT = s2.importMGT;
+    s2.importMGT = function (...a) { const c = importMGT.apply(this, a); c.end = mock.time(c.start.seconds + 30); return c; };
+    s2.videoTracks[0].overwriteClip(new mock.ClipItem(path.resolve("fundo.mp4"), 5), 35);
+    m.app.addFiles([m.file("longo.mogrt", "mogrt"), m.file("v.mp4", "video")], true);
+    await pause(120);
+    eq(clipsOn(s2.videoTracks), [[["fundo.mp4", 35, 40], ["longo", 0, 30]], [["v.mp4", 30, 40]], []]);
+});
+
+test("adicionar vários: sem sequência fica só no projeto; um arquivo só funciona como antes", async () => {
+    const d = loadDrag({}, { sequence: null });
+    d.app.addFiles([d.file("a.mp4", "video"), d.file("b.wav", "audio")], true);
+    await pause(100);
+    eq([d.host.app.project.imports.length, d.status[d.status.length - 1]], [2, "Nenhuma sequência aberta: importado só no projeto."]);
+    const o = loadDrag();
+    o.app.addFiles([o.file("a.mp4", "video")], true);
+    await pause(60);
+    eq(clipsOn(o.host.app.project.activeSequence.videoTracks), [[["a.mp4", 0, 10]], [], []]);
 });
 
 test("arrastar: arquivo que sumiu ou sem sequência aberta dá mensagem clara", async () => {

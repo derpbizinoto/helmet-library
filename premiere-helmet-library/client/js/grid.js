@@ -247,9 +247,9 @@
             observer.unobserve(el);
             var thumb = el.querySelector(".tile-thumb");
             thumb.classList.add("busy");
-            var token = state.token;
             P.get(f).then(function (res) {
-                if (token !== state.token) return;
+                // vale enquanto o card estiver na tela: reler a pasta sem mudanças mantém os mesmos cards
+                if (!els.grid.contains(el)) return;
                 applyPreview(el, f, res);
                 PL.updatePreview(f, res);
             });

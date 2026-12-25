@@ -460,3 +460,31 @@ O `allowedFile` não foi afrouxado: os downloads entram por serem de uma bibliot
   link novo. O WAV original respondeu 404 nos seis endereços públicos testados; nesse caso vai o MP3.
 - **Openverse:** só a fonte Freesound, em MP3 de prévia. As outras usam domínios variados ou formatos
   que o Premiere não importa.
+
+## 10. Bancos pelo navegador e revisão antes da próxima versão
+
+Data: 25/12/2026. Cobre tudo o que mudou depois da 1.3.0.
+
+### O que mudou na superfície de ataque
+
+| Risco | Proteção | Onde |
+|---|---|---|
+| Acessar por código sites que não permitem | Pexels, Mixkit e Vecteezy não têm nenhum domínio de API ou download: o painel só abre a página no navegador | `bank-pexels.js`, `bank-mixkit.js`, `bank-vecteezy.js` |
+| Importar um arquivo que não é do site | Origem pelo registro do Windows (domínio exato ou subdomínio de verdade); na dúvida, pergunta; outros sites são ignorados | `browser-watch.js` |
+| Perder um arquivo ao mover | O original só é apagado depois de a cópia ser relida e conferida (SHA-256), se for outro arquivo e não tiver mudado; só com origem confirmada; se algo falhar, ele fica | `downloads.js` (`dropOriginal`) |
+| Chamar programas do Windows | Só `reg.exe` em modo de leitura e três navegadores conhecidos, achados pelo registro, com argumentos separados (sem linha de comando) | `library.js` |
+| Mexer no navegador da pessoa | A janela compacta usa um perfil separado; o de uso normal não é lido nem alterado | `library.js` (`browserProfile`) |
+
+### Revisão do código
+
+- **Corrigido:** baixar de novo um arquivo cuja cópia no projeto foi editada ou estragou dizia "já estava importado" e
+  não trazia a boa. Agora ela entra ao lado, com "(2)".
+- **Corrigido:** desligar um banco do navegador nas Configurações parava a espera de um download de outro.
+- **Ajustado:** a linha de espera também diz "Movendo", como a barra de baixo.
+- **Limpeza:** opções liga/desliga com um código só; seis regras de estilo sem uso e uma repetida removidas. Nenhuma
+  função, opção ou texto sem uso.
+
+### Pontos conhecidos
+
+- **Mover não passa pela Lixeira:** o original é apagado, porque a cópia conferida já está no projeto.
+- **MOGRT na fila:** a duração só é conhecida depois de inserir; a conta reserva 10 s. Se não couber, usa outra faixa.

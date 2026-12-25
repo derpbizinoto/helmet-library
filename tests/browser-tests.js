@@ -103,6 +103,13 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
             ["https://www.pexels.com/photo/flor-38814719/", "", "", ""]);
     });
 
+    test("bancos: ordem escolhida, com os que faltam no fim", () => {
+        const BK = setup().ctx.HLBanks, ids = (o) => BK.ordered(o).map((b) => b.id);
+        eq(ids([]), ["pixabay", "coverr", "openverse", "pexels", "mixkit", "vecteezy"]);
+        eq(ids(["vecteezy", "naoexiste", "coverr"]), ["vecteezy", "coverr", "pixabay", "openverse", "pexels", "mixkit"]);
+        eq(BK.all()[0].id, "pixabay", "a lista original não muda");
+    });
+
     test("vecteezy: busca já com o filtro gratuito, e origem pelo registro ou pelo nome", () => {
         const s = setup(), b = s.bank("vecteezy");
         eq([b.searchUrl("video", "Sunset beach", "pt"), b.searchUrl("photo", "céu azul", "pt"), b.searchUrl("video", "Sunset beach", "en"), b.searchUrl("photo", "a/../b?license-free=false", "en")], [
@@ -256,6 +263,61 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
         eq(all.map((r) => r.duplicate), [false, false]);
     });
 
+    test("navegador: mover só apaga o original depois de conferir a cópia", async () => {
+        const s = importer(), px = s.bank("pexels"), there = (f) => fs.existsSync(f.path);
+        const a = s.src("a.mp4", MP4 + "a"), ra = await s.dl.importFile(s.root, px, a, true);
+        eq([ra.moved, there(a), fs.readFileSync(ra.path, "utf8")], [true, false, MP4 + "a"]);
+        const again = s.src("a (1).mp4", MP4 + "a"), r2 = await s.dl.importFile(s.root, px, again, true);
+        eq([r2.duplicate, r2.moved, there(again)], [true, true, false], "repetido: já está no projeto");
+        // o do projeto foi alterado depois: o baixado entra ao lado, sem mexer nele
+        fs.writeFileSync(ra.path, "editado");
+        const b = s.src("a.mp4", MP4 + "a"), rb = await s.dl.importFile(s.root, px, b, true);
+        eq([rb.duplicate, rb.moved, there(b), path.basename(rb.path)], [false, true, false, "a (2).mp4"]);
+        eq([fs.readFileSync(ra.path, "utf8"), fs.readFileSync(rb.path, "utf8")], ["editado", MP4 + "a"]);
+        // pasta vigiada = pasta do projeto: é o mesmo arquivo
+        const own = path.join(s.root, "Pexels", "meu.mp4");
+        fs.writeFileSync(own, MP4 + "x");
+        const st = fs.statSync(own);
+        const ro = await s.dl.importFile(s.root, px, { path: own, ext: "mp4", kind: "video", sig: st.size + "|" + st.mtime.getTime(), pageUrl: "" }, true);
+        eq([ro.moved, fs.existsSync(own)], [false, true], "não apaga o único arquivo");
+        const bad = s.src("x.mp4", "MZ\u0090");
+        assert.strictEqual(await code(s.dl.importFile(s.root, px, bad, true)), "TYPE");
+        assert.ok(there(bad), "erro na cópia: o original fica");
+        const keep = s.src("k.mp4", MP4 + "k");
+        await s.dl.importFile(s.root, px, keep);
+        assert.ok(there(keep), "sem a opção, só copia");
+    });
+
+    test("navegador: arquivo preso ou que muda durante a conferência não é apagado", async () => {
+        const s = importer(), px = s.bank("pexels");
+        const make = (over) => s.ctx.HLDownloads.create({ fs: Object.assign({}, fs, over), path, net: null, types: s.HL.TYPES, titleChars: 60, maxBytes: 10000, hide: () => { } });
+        let fails = 1;
+        const busy = (n) => { fails = n; return make({ unlink: (f, cb) => f.startsWith(s.from) && fails-- > 0 ? cb(Object.assign(new Error("EBUSY"), { code: "EBUSY" })) : fs.unlink(f, cb) }); };
+        const a = s.src("a.mp4", MP4 + "a"), b = s.src("b.mp4", MP4 + "b"), c = s.src("c.mp4", MP4 + "c");
+        eq([(await busy(1).importFile(s.root, px, a, true)).moved, fs.existsSync(a.path)], [true, false], "solto logo depois");
+        eq([(await busy(9).importFile(s.root, px, b, true)).moved, fs.existsSync(b.path)], [false, true]);
+        const changing = make({ rename: (x, y, cb) => { fs.appendFileSync(c.path, "mais"); fs.rename(x, y, cb); } });
+        eq([(await changing.importFile(s.root, px, c, true)).moved, fs.existsSync(c.path)], [false, true]);
+    });
+
+    test("navegador: na tela, move só com origem confirmada e com a opção ligada", async () => {
+        const s = panel(), left = () => fs.readdirSync(s.from).sort();
+        await s.search();
+        s.arrive("certo.mp4", true);
+        await until(() => s.status.some((t) => /^(Movido|Moved)/.test(t)), "aviso de movido");
+        assert.ok(s.status.some((t) => /^(Movendo|Moving)/.test(t)), "avisa enquanto move");
+        eq([s.copied().length, left()], [1, []]);
+        s.arrive("duvida.mp4", false, "2");
+        await until(() => /duvida/.test(s.bar()), "pergunta");
+        s.cfg.moveDownloads = false;
+        s.arrive("so-copia.mp4", true, "3");
+        await until(() => s.copied().length === 2, "copiado");
+        await sleep(100);
+        eq(left(), ["duvida.mp4", "so-copia.mp4"]);
+        assert.match(s.status[s.status.length - 1], /importado para|imported/, "só copiado: a mensagem de sempre");
+        eq([s.ctx.HLLibrary.sanitizeConfig({}).moveDownloads, s.ctx.HLLibrary.sanitizeConfig({ moveDownloads: "x" }).moveDownloads], [true, true]);
+    });
+
     test("navegador: créditos com banco, data, arquivo e licença; autor e página vazios se não conhecidos", async () => {
         const s = importer();
         const r = await s.dl.importFile(s.root, s.bank("mixkit"), s.src("mixkit-arrow-whoosh-1491.wav", "RIFF"));
@@ -306,6 +368,47 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
         eq(L.sanitizeConfig({ lastView: { type: "online", bank: "mixkit" } }).lastView, { type: "online", bank: "mixkit" });
     });
 
+    test("grade: reler a pasta enquanto a miniatura é gerada não deixa o card carregando para sempre", async () => {
+        const s = setup();
+        const node = (props, kids) => {
+            const cls = new Set(String((props || {}).className || "").split(" "));
+            const el = Object.assign({ dataset: {}, style: {}, children: [], hidden: true, addEventListener() { }, setAttribute() { } }, props, {
+                classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => on ? cls.add(c) : cls.delete(c) },
+                appendChild(c) { el.children.push(c); return c; },
+                contains: (x) => x === el || el.children.some((k) => k.contains && k.contains(x)),
+                querySelector: (q) => el.children.reduce((hit, k) => hit || (k.classList && (k.classList.contains(q.slice(1)) ? k : k.querySelector(q))) || null, null)
+            });
+            Object.defineProperty(el, "textContent", { get: () => el.text || "", set: (t) => { el.text = t; el.children = []; } });
+            (kids || []).forEach((k) => k && el.appendChild(k));
+            return el;
+        };
+        const els = new Proxy({}, { get: (t, k) => t[k] || (t[k] = node({ className: "" })) });
+        els.grid.appendChild = (f) => { els.grid.children.push(...(f.frag ? f.children : [f])); };
+        const files = [{ name: "a.mp4", path: "D:\\v\\a.mp4", kind: "video", ext: "mp4", canPreview: true, mtime: 1, size: 1 }];
+        const ready = [];
+        s.ctx.document = { addEventListener() { }, createDocumentFragment: () => node({ frag: true }) };
+        s.ctx.IntersectionObserver = function (seen) { this.observe = (el) => seen([{ target: el, isIntersecting: true }]); this.unobserve = this.disconnect = () => { }; };
+        const fake = {
+            HL: s.HL, els, cfg: { libraries: [{}], favorites: [] }, state: { token: 0, selected: {}, items: [], walkCache: {}, view: { type: "folder", path: "D:\\v" } },
+            L: Object.assign({}, s.ctx.HLLibrary, { listDir: () => Promise.resolve({ dirs: [], files }) }),
+            P: { peek: () => null, get: () => new Promise((r) => ready.push(r)), deprioritize() { } },
+            PL: { updatePreview() { } }, KIND_ICON: {}, KIND_LABEL: { video: "Vídeo" }, icon: (id, c) => node({ className: c }), h: (tag, p, k) => node(p, k),
+            fill() { }, norm: String, setStatus() { }, defaultStatus: () => "", save() { }, fmtDur: String, isFav: () => false, rootOf: () => "D:\\v",
+            searchText: () => "", keyOf: (f) => f.path, isOnlineView: () => false, stopOnline() { }, selectedFiles: () => [], syncOnlineUi() { }
+        };
+        s.ctx.HLApp = new Proxy(fake, { get: (t, k) => k in t ? t[k] : () => { } });
+        require("vm").runInContext(fs.readFileSync(path.join(__dirname, "..", "premiere-helmet-library", "client/js/grid.js"), "utf8"), s.ctx);
+        const app = s.ctx.HLApp, thumb = () => els.grid.children[0].querySelector(".tile-thumb");
+        await app.loadItems(true);
+        const card = els.grid.children[0];
+        assert.ok(thumb().classList.contains("busy"), "gerando");
+        await app.loadItems(false, true);
+        assert.strictEqual(els.grid.children[0], card, "nada mudou na pasta: o card é o mesmo");
+        ready[0]({ thumb: null, video: null, meta: { duration: 30 } });
+        await sleep(10);
+        eq([thumb().classList.contains("busy"), thumb().querySelector(".tile-badge").textContent], [false, "30"]);
+    });
+
     // ---------- tela: o que acontece com cada arquivo reconhecido ----------
 
     function panel() {
@@ -333,7 +436,7 @@ module.exports = function ({ test, loadPanel, tmpDir, eq }) {
             openBrowser: (b, url, compact, profile, failed) => { s.launched = [b.id, url, compact, profile]; if (s.broken) failed(); }
         });
         s.ctx.HLApp = {
-            HL: s.HL, L, BK: s.ctx.HLBanks, cfg: s.cfg = { watchDir: "", libraries: [], browser: "default", compactWindow: true, ownDownloads: true }, els, state: { get view() { return s.view; }, selected: {}, items: [], token: 0 }, h, icon: () => h("svg"),
+            HL: s.HL, L, BK: s.ctx.HLBanks, cfg: s.cfg = { watchDir: "", libraries: [], browser: "default", compactWindow: true, ownDownloads: true, moveDownloads: true }, els, state: { get view() { return s.view; }, selected: {}, items: [], token: 0 }, h, icon: () => h("svg"),
             fill: (el, kids) => { el.children = kids.filter(Boolean); }, setStatus: (t, k) => s.status.push(t), dl: s.dl,
             onlineNet: s.ctx.HLNet.create({ URL, limits: s.HL.ONLINE }),
             isOnlineView: () => s.view.type === "online", searchText: () => s.query || "", projectDir: () => Promise.resolve(s.project),

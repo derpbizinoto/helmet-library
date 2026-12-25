@@ -9,15 +9,25 @@
   tipo espera o Enter, para não gastar o limite diário sem querer. Os áudios continuam iguais.
 - ★ **Pexels e Mixkit na seção Online, pelo navegador:** a busca abre numa janela compacta do navegador
   (Brave, Chrome ou Edge; dá para escolher nas Configurações), você baixa pelo site e o painel
-  copia o arquivo para a pasta do projeto, onde ele funciona como qualquer arquivo local (prévia, arrastar, Adicionar). Nada é baixado desses sites por código nem vai sozinho para a timeline.
+  leva o arquivo para a pasta do projeto, onde ele funciona como qualquer arquivo local (prévia, arrastar, Adicionar). Nada é baixado desses sites por código nem vai sozinho para a timeline.
 - Depois de uma busca, a pasta de Downloads é vigiada por até 30 minutos, com botão **Parar**. A origem é
   conferida pelo registro do Windows; na dúvida, o painel pergunta. Arquivos de outros sites são ignorados.
 - Projeto não salvo deixa o arquivo na fila; trocar de projeto durante a espera faz o painel perguntar.
 - **Configurações › Bancos online › Downloads do navegador:** escolha outra pasta para vigiar. A janela compacta
   baixa direto nela, sem perguntar, usando um perfil separado (o navegador de uso normal não muda).
 - **Altura do preview ajustável:** arraste a borda de cima do preview; duplo clique volta ao tamanho automático.
+- **Adicionar vários arquivos** agora coloca um depois do outro, na mesma faixa (antes, empilhava em faixas diferentes).
+  Se a faixa não tiver espaço para a fila inteira, usa a próxima livre; nada do que já está na timeline é coberto.
+- **Ordem da barra lateral:** arraste as bibliotecas e os bancos online para mudar a ordem (Esc cancela).
+- **Configurações › Bancos online:** ligue e desligue cada banco. Os desligados somem da barra lateral, e as chaves ficam guardadas.
+- **Bancos do navegador sem arquivo repetido:** o que você baixa é movido da pasta de Downloads para a do projeto, em vez de
+  copiado. O original só sai depois de a cópia ser conferida, e só se a origem for confirmada. A barra de baixo avisa
+  quando o arquivo é movido. Dá para desligar nas Configurações.
 - Corrigido: vídeo, áudio e imagem **arrastados** para a timeline agora também ficam na bin **Helmet Library** (antes, só
   com o botão Adicionar). O que já estava no projeto não sai do lugar.
+- Corrigido: a miniatura podia ficar **carregando para sempre** quando a lista era relida enquanto ela era gerada, o que
+  acontecia mais com vídeos pesados (4K).
+- Se a cópia de um arquivo no projeto foi editada ou estragou, baixar o mesmo de novo traz a versão boa, ao lado dela.
 - Corrigido: em painel baixo, o preview cobria os cards e os controles ficavam sobre o rodapé.
 
 ## 1.3.0 — 2026-12-20 · bancos online

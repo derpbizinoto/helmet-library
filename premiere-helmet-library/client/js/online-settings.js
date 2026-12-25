@@ -106,8 +106,16 @@
         return h("div", { className: "bank-row" }, [
             h("div", { className: "bank-head" }, [h("b", null, [tr("Downloads do navegador")])]),
             h("div", { className: "bank-key" }, [change, reset]),
-            h("p", { className: "hint bank-note" }, trParts("Pexels, Mixkit e Vecteezy abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).", where))
+            h("p", { className: "hint bank-note" }, trParts("Pexels, Mixkit e Vecteezy abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).", where)),
+            switchRow(configSwitch("moveDownloads"), tr("Mover para o projeto"), tr("O arquivo sai da pasta de Downloads e fica só no projeto. Se a origem não for confirmada, é só copiado."))
         ]);
+    }
+
+    // caixa que liga e desliga uma opção do config.json
+    function configSwitch(name) {
+        var input = h("input", { type: "checkbox", checked: app.cfg[name] });
+        input.addEventListener("change", function () { app.cfg[name] = input.checked; app.save(); });
+        return input;
     }
 
     function switchRow(input, label, note) {
@@ -130,10 +138,8 @@
             list.forEach(function (b) { select.appendChild(h("option", { value: b.id }, [b.name])); });
             select.value = list.some(function (b) { return b.id === cfg.browser; }) ? cfg.browser : "default";
         });
-        var compact = h("input", { type: "checkbox", checked: cfg.compactWindow });
-        compact.addEventListener("change", function () { cfg.compactWindow = compact.checked; app.save(); });
-        var own = h("input", { type: "checkbox", checked: cfg.ownDownloads, disabled: !cfg.compactWindow });
-        own.addEventListener("change", function () { cfg.ownDownloads = own.checked; app.save(); });
+        var compact = configSwitch("compactWindow"), own = configSwitch("ownDownloads");
+        own.disabled = !cfg.compactWindow;
         compact.addEventListener("change", function () { own.disabled = !compact.checked; });
         return h("div", { className: "bank-row" }, [
             h("div", { className: "inline-field" }, [label, select]),
@@ -142,12 +148,38 @@
         ]);
     }
 
+    // Liga e desliga cada banco na barra lateral. A chave e os downloads de um banco desligado continuam guardados.
+    function toggleBank(bank, on) {
+        var cfg = app.cfg;
+        cfg.hiddenBanks = cfg.hiddenBanks.filter(function (id) { return id !== bank.id; }).concat(on ? [] : [bank.id]);
+        app.save();
+        app.renderTree();
+        if (!app.visibleBanks().some(BK.isBrowser)) app.stopBrowserWatch();   // a espera serve a todos os do navegador
+        if (!on && state.view && state.view.bank === bank.id) {
+            app.openView(cfg.libraries.length ? { type: "folder", path: cfg.libraries[0].path } : { type: "favorites" });
+        }
+        renderBankSettings();
+        var again = els.bankSettings.querySelector('[data-toggle="' + bank.id + '"]');
+        if (again) again.focus();
+    }
+
+    var KIND_NAMES = { video: N("Vídeos"), image: N("Imagens"), audio: N("Áudios") };
+    function toggleRows() {
+        return h("div", { className: "bank-toggles" }, BK.ordered(app.cfg.bankOrder).map(function (bank) {
+            var input = h("input", { type: "checkbox", checked: app.cfg.hiddenBanks.indexOf(bank.id) < 0, dataset: { toggle: bank.id } });
+            input.addEventListener("change", function () { toggleBank(bank, input.checked); });
+            return switchRow(input, bank.name, bank.kinds.map(function (k) { return tr(KIND_NAMES[k]); }).join(", ") + (BK.isBrowser(bank) ? " · " + tr("Abre no navegador") : ""));
+        }));
+    }
+
     function renderBankSettings() {
-        var rows = BK.all().filter(function (b) { return b.credentials.length; }).map(bankRow);
+        var on = app.visibleBanks(), browser = on.some(BK.isBrowser);
+        var rows = [h("p", { className: "hint" }, [tr("Escolha os bancos que aparecem na barra lateral. Para mudar a ordem, arraste-os por lá.")]), toggleRows()]
+            .concat(on.filter(function (b) { return b.credentials.length; }).map(bankRow));
         var file = app.onlineStore ? app.onlineStore.keysFile : "%APPDATA%\\Helmet Library\\chaves.json";
         fill(els.bankSettings, rows.concat([
-            browserRow(),
-            watchRow(),
+            browser && browserRow(),
+            browser && watchRow(),
             h("p", { className: "hint" }, [tr("Os downloads vão para a pasta “{0}”, ao lado do arquivo do projeto aberto no Premiere.", HL.ONLINE.FOLDER_NAME)]),
             h("p", { className: "hint" }, trParts("As chaves ficam só neste computador, em {0}.", h("span", { className: "path" }, [file])))
         ]));

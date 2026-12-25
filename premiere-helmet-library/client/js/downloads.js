@@ -246,13 +246,14 @@
         }
 
         // Arquivo já importado com o mesmo conteúdo: Promise<caminho | null>
+        // O conteúdo é relido: se o do projeto foi editado ou estragou, o novo entra ao lado dele.
         function findCopy(root, hash) {
             return book(root).then(function (b) {
                 return Object.keys(b).reduce(function (chain, k) {
                     return chain.then(function (hit) {
                         if (hit || b[k].hash !== hash) return hit;
                         var full = inside(root, b[k].file);
-                        return exists(full).then(function (ok) { return ok ? full : null; });
+                        return full ? hashOf(full).then(function (now) { return now === hash ? full : null; }) : null;
                     });
                 }, Promise.resolve(null));
             }, function () { return null; });
@@ -274,10 +275,30 @@
             });
         }
 
-        // Copia para <root>\<Banco> um arquivo que a pessoa baixou no navegador. O original não é tocado.
+        // Apaga o original, só se o arquivo do projeto for outro arquivo e tiver o mesmo conteúdo, relido do disco.
+        // unchanged: confere que o original ainda é o que foi copiado. Promise<true se apagou>
+        function dropOriginal(from, to, hash, unchanged) {
+            return Promise.all([call("stat", from), call("stat", to)]).then(function (st) {
+                // a pasta vigiada pode ser a do projeto (ou um atalho para ela): aí é o único que existe
+                if (st[0].ino === st[1].ino && st[0].dev === st[1].dev) return false;
+                return hashOf(to).then(function (h) {
+                    return h === hash && unchanged().then(function () { return remove(3); });
+                });
+            }).catch(function () { return false; });
+            // o navegador ou o antivírus podem segurar o arquivo por um instante
+            function remove(tries) {
+                return call("unlink", from).then(function () { return true; }, function (e) {
+                    if (tries <= 1) throw e;
+                    return new Promise(function (r) { setTimeout(r, 700); }).then(unchanged).then(function () { return remove(tries - 1); });
+                });
+            }
+        }
+
+        // Copia para <root>\<Banco> um arquivo que a pessoa baixou no navegador.
+        // move: depois da cópia conferida, apaga o original (false: ele não é tocado).
         // src: { path, ext, kind, sig (tamanho|data de quando foi conferido), pageUrl }
-        // Promise<{ path, duplicate, creditSaved }>. Erros: SOURCE (sumiu), CHANGED (mudou), TYPE, TOO_BIG, DISK
-        function importFile(root, bank, src) {
+        // Promise<{ path, duplicate, creditSaved, moved }>. Erros: SOURCE (sumiu), CHANGED (mudou), TYPE, TOO_BIG, DISK
+        function importFile(root, bank, src, move) {
             var type = Object.prototype.hasOwnProperty.call(deps.types, src.ext) ? deps.types[src.ext] : null;
             if (!type || type.kind !== src.kind || bank.kinds.indexOf(src.kind) < 0) return Promise.reject(error("TYPE"));
             var dir = path.join(root, bank.name), title = path.basename(src.path, path.extname(src.path));
@@ -300,6 +321,9 @@
                     if (res.duplicate) return call("unlink", part).catch(function () { }).then(function () { return { path: res.path, duplicate: true, creditSaved: true }; });
                     var item = { id: copy.hash.slice(0, 16), bank: bank.id, kind: src.kind, title: title, author: "", pageUrl: src.pageUrl || "", license: bank.license, hash: copy.hash };
                     return addCredit(root, bank, item, res.path).then(function (saved) { return { path: res.path, duplicate: false, creditSaved: saved }; });
+                }).then(function (res) {
+                    if (!move) return res;
+                    return dropOriginal(src.path, res.path, copy.hash, unchanged).then(function (gone) { res.moved = gone; return res; });
                 }, function (e) {
                     return call("unlink", part).catch(function () { }).then(function () { throw e; });
                 });

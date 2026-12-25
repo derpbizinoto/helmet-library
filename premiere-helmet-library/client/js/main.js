@@ -152,7 +152,7 @@
     // última pasta aberta: conferida sem travar (um HD desligado pode demorar a responder)
     var start = cfg.lastView;
     if (start && start.type === "folder" && !L.libraryOf(cfg, start.path)) start = null;
-    if (start && start.type === "online" && !app.BK.get(start.bank)) start = null;
+    if (start && start.type === "online" && !app.visibleBanks().some(function (b) { return b.id === start.bank; })) start = null;
     (start && start.type === "folder" ? L.existsAsync(start.path) : Promise.resolve(true)).then(function (ok) {
         if (!ok) start = null;
         if (!start && cfg.libraries.length) start = { type: "folder", path: cfg.libraries[0].path };

@@ -52,6 +52,8 @@ Clique em **Adicionar pasta** (embaixo, na barra da esquerda) e escolha uma past
 - **Busca:** procura na pasta aberta e em todas as subpastas. Para buscar na biblioteca inteira, clique no nome da biblioteca na árvore antes. O seletor ao lado filtra por tipo.
 - **Subpastas juntas:** o botão de camadas, ao lado do contador, mostra numa grade só os arquivos da pasta e de todas as subpastas.
 - **Pitch e Reverse:** mudam só o preview do áudio, nunca o arquivo nem o clipe na timeline.
+- **Vários de uma vez:** selecione os arquivos e use Adicionar. Eles entram a partir da agulha, um depois do outro, na mesma faixa e na ordem em que aparecem na grade. Vídeos, imagens e MOGRTs ficam na faixa de vídeo; áudios, na de áudio. Se a faixa não tiver espaço para todos, a fila vai para a próxima livre.
+- **Ordem da barra lateral:** arraste uma biblioteca ou um banco online para cima ou para baixo (Esc cancela). As subpastas continuam em ordem alfabética.
 - O tamanho das miniaturas fica no controle do canto inferior esquerdo, e a barra lateral pode ser redimensionada arrastando a borda dela.
 
 Atalhos: setas para navegar, Ctrl+clique e Shift+clique para selecionar vários, Ctrl+A, Espaço toca e pausa, Ctrl+F vai para a busca, Backspace volta para a pasta de cima, Esc limpa a busca (ou a seleção).
@@ -87,7 +89,7 @@ Esses sites não têm uma API que o painel possa usar com segurança (no Vecteez
 
 1. Clique em **Pexels**, **Mixkit** ou **Vecteezy**, escolha o tipo (vídeos, fotos, músicas ou efeitos sonoros, conforme o site), digite e aperte **Enter**. A busca abre numa janela compacta do navegador, sem abas, para deixar ao lado do Premiere. Em **Configurações › Bancos online** dá para escolher o navegador e desligar a janela compacta. Ela funciona no Brave, no Chrome e no Edge; nos outros, a busca abre numa aba comum. A janela compacta **baixa direto na pasta vigiada**, sem perguntar onde salvar: ela usa um perfil separado do navegador, sem os seus logins e extensões, guardado em `%LOCALAPPDATA%\Helmet Library\navegador`. O seu navegador de sempre não muda, e dá para desligar isso nas Configurações.
 2. O painel passa a vigiar a pasta de Downloads do Windows por até 30 minutos (uma nova busca renova o prazo). **Parar** encerra na hora. O que já estava na pasta é ignorado, e as subpastas não são vigiadas.
-3. Baixe pelo site, normalmente. No fim do download, o arquivo é **copiado** para uma subpasta com o nome do site (como `Helmet Library\Pexels`), ao lado do projeto, e aparece no painel. O original continua na pasta de Downloads, e nada vai para a timeline sozinho.
+3. Baixe pelo site, normalmente. No fim do download, o arquivo é **movido** para uma subpasta com o nome do site (como `Helmet Library\Pexels`), ao lado do projeto, e aparece no painel. Nada vai para a timeline sozinho. O arquivo só sai da pasta de Downloads depois de o painel conferir que a cópia no projeto é idêntica, e só se o registro do Windows mostrar que ele veio do site; na dúvida, é apenas copiado. A barra de baixo avisa quando o arquivo é movido. Para sempre copiar, desligue **Mover para o projeto** em **Configurações › Bancos online › Downloads do navegador**.
 
 - **Origem:** o painel lê o registro que o navegador grava no arquivo (`Zone.Identifier`). Se só o nome parecer ser do site, ele **pergunta** antes. Arquivos de outros sites, ou sem nenhuma pista (por exemplo, renomeados e sem registro), são ignorados.
 - **Projeto:** se ele ainda não foi salvo, o arquivo fica na fila enquanto o painel estiver aberto. Se você trocar de projeto durante a espera, o painel pergunta antes de copiar.
@@ -115,7 +117,7 @@ Com "Mostrar outros arquivos" ligado nas configurações, a grade lista também 
   - *Limpar previews*: pede confirmação, mostra quantos arquivos e quanto espaço, e apaga só os arquivos de preview criados pela extensão (seus vídeos, sons e imagens nunca são tocados). Os previews são refeitos quando as pastas forem abertas de novo.
 - **Importar numa bin "Helmet Library"** e **Recriar as pastas como bins** (ex.: `Helmet Library › SFX › Whooshes`). O mesmo arquivo nunca é importado duas vezes: se já estiver na bin, ele é reaproveitado.
 - **Duplo clique:** escolhe entre adicionar na timeline e importar só no projeto.
-- **Bancos online:** as chaves de cada site (veja [Bancos online](#bancos-online)).
+- **Bancos online:** quais bancos aparecem na barra lateral e as chaves de cada site (veja [Bancos online](#bancos-online)).
 - **Tocar ao selecionar** e **Mostrar outros arquivos**.
 - **Language / Idioma:** o painel abre em inglês; escolha *Português (Brasil)* para trocar. Vale na hora e fica salvo.
 
@@ -220,7 +222,7 @@ Gera `dist\HelmetLibrary-<versão>.zip` com a extensão, o `instalar.bat`, o `Ad
 - Atalhos (links) só são seguidos se apontarem para dentro da mesma biblioteca; a pasta de previews nunca pode ser um atalho.
 - Nada de `eval`, de `innerHTML` com dados ou de scripts da internet.
 - Rede só pelo `net.js`: https, domínios exatos por banco (conferidos em cada redirecionamento) e limites de tempo, tamanho e redirecionamentos. Um domínio novo de prévia entra também na CSP do `index.html`; os testes exigem que as duas listas batam.
-- Pexels, Mixkit e Vecteezy nunca são acessados por código: o painel abre a página no navegador e copia o arquivo local que a pessoa baixou. Na dúvida sobre a origem, pergunta.
+- Pexels, Mixkit e Vecteezy nunca são acessados por código: o painel abre a página no navegador e leva para o projeto o arquivo local que a pessoa baixou. Na dúvida sobre a origem, pergunta.
 - Chaves nunca vão para registro, mensagem de erro, busca guardada ou git.
 - **Textos:** escritos em português dentro de `tr("…")` (ou `N("…")` para frases guardadas, mostradas
   depois com `tr()`/`trMsg()`); a tradução para o inglês fica no dicionário `EN` de `client/js/i18n.js`.

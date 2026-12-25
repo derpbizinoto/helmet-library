@@ -52,6 +52,8 @@ Click **Add folder** (at the bottom of the left bar) and pick a folder on your c
 - **Search:** searches the open folder and all its subfolders. To search the whole library, click the library's name in the tree first. The selector next to it filters by type.
 - **Subfolders together:** the layers button, next to the counter, shows the files of the folder and all its subfolders in a single grid.
 - **Pitch and Reverse:** only change the audio preview, never the file or the clip on the timeline.
+- **Several at once:** select the files and use Add. They go in from the playhead, one after another, on the same track and in the order shown in the grid. Videos, images and MOGRTs go on the video track; audio goes on the audio track. If the track has no room for all of them, the row goes to the next free one.
+- **Sidebar order:** drag a library or an online library up or down (Esc cancels). Subfolders stay in alphabetical order.
 - The thumbnail size is in the control at the bottom-left corner, and the sidebar can be resized by dragging its edge.
 
 Shortcuts: arrow keys to navigate, Ctrl+click and Shift+click to select several, Ctrl+A, Space plays and pauses, Ctrl+F goes to search, Backspace goes up a folder, Esc clears the search (or the selection).
@@ -87,7 +89,7 @@ These sites have no API the panel can safely use (Vecteezy's terms don't make cl
 
 1. Click **Pexels**, **Mixkit** or **Vecteezy**, choose the type (videos, photos, music or sound effects, depending on the site), type and press **Enter**. The search opens in a compact browser window, without tabs, to keep next to Premiere. In **Settings › Online libraries** you can choose the browser and turn the compact window off. It works in Brave, Chrome and Edge; in others, the search opens in a regular tab. The compact window **downloads straight to the watched folder**, without asking where to save: it uses a separate browser profile, without your logins and extensions, kept in `%LOCALAPPDATA%\Helmet Library\navegador`. Your everyday browser doesn't change, and this can be turned off in Settings.
 2. The panel watches the Windows Downloads folder for up to 30 minutes (a new search renews the time). **Stop** ends it right away. What was already in the folder is ignored, and subfolders aren't watched.
-3. Download from the site as usual. When it finishes, the file is **copied** to a subfolder named after the site (such as `Helmet Library\Pexels`), next to the project, and appears in the panel. The original stays in the Downloads folder, and nothing goes to the timeline by itself.
+3. Download from the site as usual. When it finishes, the file is **moved** to a subfolder named after the site (such as `Helmet Library\Pexels`), next to the project, and appears in the panel. Nothing goes to the timeline by itself. The file only leaves the Downloads folder after the panel checks that the copy in the project is identical, and only if the Windows record shows it came from the site; when in doubt, it is just copied. The bottom bar tells you when a file is moved. To always copy, turn off **Move to the project** in **Settings › Online libraries › Browser downloads**.
 
 - **Origin:** the panel reads the record the browser leaves on the file (`Zone.Identifier`). If only the name looks like the site's, it **asks** first. Files from other sites, or with no clue at all (for example, renamed and without the record), are ignored.
 - **Project:** if it hasn't been saved yet, the file stays in the queue while the panel is open. If you switch projects while waiting, the panel asks before copying.
@@ -115,7 +117,7 @@ With "Show other files" on in the settings, the grid also lists what Premiere do
   - *Clear previews*: asks for confirmation, shows how many files and how much space, and deletes only the preview files created by the extension (your videos, sounds and images are never touched). Previews are rebuilt when the folders are opened again.
 - **Import into a "Helmet Library" bin** and **Recreate folders as bins** (e.g. `Helmet Library › SFX › Whooshes`). The same file is never imported twice: if it's already in the bin, it's reused.
 - **Double-click on a file:** choose between adding to the timeline and only importing into the project.
-- **Online libraries:** the keys for each site (see [Online libraries](#online-libraries)).
+- **Online libraries:** which ones show up in the sidebar, and the keys for each site (see [Online libraries](#online-libraries)).
 - **Play on select** and **Show other files**.
 - **Language / Idioma:** the panel opens in English; pick *Português (Brasil)* to switch. Takes effect immediately and is saved.
 
@@ -220,7 +222,7 @@ Builds `dist\HelmetLibrary-<version>.zip` with the extension, `instalar.bat`, `A
 - Shortcuts (links) are only followed if they point inside the same library; the previews folder can never be a shortcut.
 - No `eval`, no `innerHTML` with data and no scripts from the internet.
 - Network only through `net.js`: https, exact domains per site (checked on every redirect) and limits on time, size and redirects. A new preview domain also goes into the CSP in `index.html`; the tests require both lists to match.
-- Pexels, Mixkit and Vecteezy are never accessed by code: the panel opens the page in the browser and copies the local file the person downloaded. When in doubt about the origin, it asks.
+- Pexels, Mixkit and Vecteezy are never accessed by code: the panel opens the page in the browser and brings the local file the person downloaded into the project. When in doubt about the origin, it asks.
 - Keys never go into logs, error messages, saved searches or git.
 - **Text:** written in Portuguese inside `tr("…")` (or `N("…")` for stored sentences, shown
   later with `tr()`/`trMsg()`); the English translation lives in the `EN` dictionary in `client/js/i18n.js`.

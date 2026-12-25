@@ -58,11 +58,14 @@
             favorites: [],            // caminhos completos
             expanded: [],             // pastas abertas na árvore
             lastView: null,           // { type: "folder", path } | { type: "favorites" } | { type: "online", bank }
+            bankOrder: [],            // ordem dos bancos online na barra lateral (ids); os que faltam vão no fim
+            hiddenBanks: [],          // bancos desligados nas configurações (ids)
             onlineDirs: [],           // pastas "Helmet Library" dos projetos: a primeira é a atual, as outras são antigas
             watchDir: "",             // pasta de Downloads vigiada nos bancos do navegador ("": a do Windows)
             browser: "default",       // navegador das buscas: "default" (o do Windows) | "brave" | "chrome" | "msedge"
             compactWindow: true,      // abrir essas buscas numa janela sem abas, quando o navegador aceita
             ownDownloads: true,       // a janela compacta baixa direto na pasta vigiada (perfil separado do navegador)
+            moveDownloads: true,      // o que veio do navegador sai da pasta de Downloads depois de copiado para o projeto
             projectLibrary: "",       // a biblioteca que acompanha o projeto aberto (id)
             cacheMode: "library",     // "library" (.helmet-previews dentro da biblioteca) | "system"
             useBin: true,             // importar numa bin "Helmet Library"

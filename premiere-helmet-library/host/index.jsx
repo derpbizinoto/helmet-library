@@ -3,8 +3,8 @@
 // opcionalmente espelhando as subpastas) e coloca o clipe na timeline, na posição da agulha,
 // na primeira trilha livre. MOGRTs entram com sequence.importMGT().
 //
-// O painel só chama as funções públicas (hl_add, hl_takeDrop, hl_placeMogrt, hl_dragStart, hl_dropToBin, hl_getHostVersion) pela ponte única
-// (client/js/bridge.js), com cada argumento como literal JSON. Toda função pública passa
+// O painel só chama as funções públicas (hl_add, hl_rowStart, hl_rowAdd, hl_takeDrop, hl_placeMogrt,
+// hl_dragStart, hl_dropToBin, hl_getHostVersion) pela ponte única (client/js/bridge.js), com cada argumento como literal JSON. Toda função pública passa
 // por hl_run: try/catch único e resposta sempre em JSON { ok, data, error }.
 // Este arquivo é salvo em UTF-8 COM BOM (senão o ExtendScript lê os acentos errado).
 
@@ -88,7 +88,7 @@ function hl_add(path, kind, toTimeline, binName, subPath) {
         var imp = hl_importToBin(fsPath, hl_targetBin(binName, subPath));
         if (!imp.item) throw hl_userError("O Premiere não conseguiu importar este arquivo.");
 
-        if (!wantTimeline) return { where: "project", name: imp.item.name, reused: imp.reused };
+        if (!wantTimeline) return { where: "project", name: imp.item.name, reused: imp.reused, seconds: hl_itemDuration(imp.item, kind) };
         if (!seq) return { where: "project", noSequence: true, name: imp.item.name };
 
         var pos = seq.getPlayerPosition();
@@ -106,6 +106,91 @@ function hl_add(path, kind, toTimeline, binName, subPath) {
 
         return { where: "timeline", name: imp.item.name, track: (needV ? "V" : "A") + (free.index + 1) };
     }, "Erro ao adicionar: ");
+}
+
+// ---------- vários arquivos em fila ----------
+// O painel importa todos (hl_add sem timeline), soma as durações, pede uma faixa livre para a fila
+// inteira (hl_rowStart) e coloca um por um (hl_rowAdd), cada um onde o anterior terminou de verdade.
+
+// seconds: tamanho da fila | needV: tem vídeo, imagem ou MOGRT | needA: tem algo com som
+// onlyA: tem arquivo só de áudio. Devolve { v, a, ticks } (faixas e posição da agulha) ou { noSequence }.
+function hl_rowStart(seconds, needV, needA, onlyA) {
+    return hl_run(function () {
+        var seq = app.project ? app.project.activeSequence : null;
+        if (!seq) return { noSequence: true };
+        var pos = seq.getPlayerPosition(), start = pos.seconds, end = start + (Number(seconds) || 0);
+        var v = -1, a = -1, free;
+        if (needV) {
+            free = hl_freeIndexOrNewTrack(seq, start, end, true, needA);
+            seq = free.seq; v = free.index;
+        }
+        // os áudios ficam na faixa de mesmo número, se ela existir (já foi conferida acima)
+        if (onlyA) {
+            if (v >= 0 && v < seq.audioTracks.numTracks) a = v;
+            else a = hl_freeIndexOrNewTrack(seq, start, end, false, true).index;
+        }
+        return { v: v, a: a, ticks: String(pos.ticks) };
+    }, "Erro ao adicionar: ");
+}
+
+// v, a, ticks: o que o hl_rowStart (ou o hl_rowAdd anterior) devolveu.
+// Devolve { name, track, v, a, ticks }; ticks é onde entra o próximo.
+function hl_rowAdd(path, kind, binName, subPath, v, a, ticks) {
+    return hl_run(function () {
+        var seq = app.project ? app.project.activeSequence : null;
+        if (!seq) throw hl_userError("Nenhum projeto aberto.");
+        var f = new File(String(path));
+        if (!f.exists) throw hl_userError("Arquivo não encontrado (foi movido, apagado ou está num HD/pasta de rede desconectado).");
+        var isMogrt = kind === "mogrt", needV = kind !== "audio", needA = kind === "audio" || kind === "video";
+        var start = Number(ticks) / HL_TICKS_PER_SECOND, item = null, dur = 1;
+        if (!isMogrt) {
+            item = hl_importToBin(f.fsName, hl_targetBin(String(binName || ""), String(subPath || ""))).item;
+            if (!item) throw hl_userError("O Premiere não conseguiu importar este arquivo.");
+            dur = hl_itemDuration(item, kind);
+        }
+        // a faixa pode ter um clipe adiante que a soma não previu (duração de MOGRT): nunca cobre, muda de faixa
+        var idx = Number(needV ? v : a), tracks = needV ? seq.videoTracks : seq.audioTracks;
+        var ok = idx >= 0 && idx < tracks.numTracks && hl_trackFree(tracks[idx], start, start + dur) &&
+            (!(needA && needV) || idx >= seq.audioTracks.numTracks || hl_trackFree(seq.audioTracks[idx], start, start + dur));
+        if (!ok) {
+            var free = hl_freeIndexOrNewTrack(seq, start, start + dur, needV, needA);
+            seq = free.seq; idx = free.index;
+            if (idx < 0) throw hl_userError("Não há trilha livre na posição da agulha. Abra espaço ou crie uma trilha.");
+        }
+        var name, endTicks;
+        if (isMogrt) {
+            var aIdx = hl_findFreeIndex(seq, start, start + dur, false, true), ti = null;
+            try { ti = seq.importMGT(f.fsName, String(ticks), idx, aIdx < 0 ? 0 : aIdx); } catch (e1) { ti = null; }
+            if (!ti) throw hl_userError("O Premiere não conseguiu inserir o MOGRT (versão ou template incompatível?).");
+            name = f.displayName;
+            endTicks = Number(hl_ticksOf(start + 5));
+            try { name = ti.name; endTicks = Number(ti.end.ticks); } catch (e2) { /* mantém */ }
+        } else {
+            var track = needV ? seq.videoTracks[idx] : seq.audioTracks[idx];
+            if (!hl_overwrite(track, item, hl_timeAt(String(ticks)))) throw hl_userError("O Premiere recusou colocar o clipe na timeline.");
+            name = item.name;
+            endTicks = hl_placedEnd(track, item, start) || Number(hl_ticksOf(start + dur));
+        }
+        // áudio pode terminar no meio de um quadro: o próximo entra no quadro seguinte, sem cortar o fim
+        var frame = Number(seq.timebase);
+        if (frame > 0) endTicks = Math.ceil((endTicks - 1) / frame) * frame;
+        return { name: name, track: (needV ? "V" : "A") + (idx + 1), v: needV ? idx : Number(v), a: needV ? Number(a) : idx, ticks: String(endTicks) };
+    }, "Erro ao adicionar: ");
+}
+
+function hl_timeAt(ticks) {
+    try { var t = new Time(); t.ticks = ticks; return t; } catch (e) { return { seconds: Number(ticks) / HL_TICKS_PER_SECOND, ticks: ticks }; }
+}
+
+// Fim (ticks) do clipe deste item que começa em start; 0 se não achar.
+function hl_placedEnd(track, item, start) {
+    try {
+        for (var i = 0; i < track.clips.numItems; i++) {
+            var c = track.clips[i];
+            if (Math.abs(c.start.seconds - start) < 0.05 && hl_nodeId(c.projectItem) === hl_nodeId(item) && c.end.seconds > start) return Number(c.end.ticks);
+        }
+    } catch (e) { /* usa a duração do arquivo */ }
+    return 0;
 }
 
 // ---------- arrastar MOGRT com imagem provisória ----------

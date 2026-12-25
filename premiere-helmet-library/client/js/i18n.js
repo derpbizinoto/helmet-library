@@ -192,6 +192,7 @@ var HLI18n = (function () {
 
         // --- bancos online ------------------------------------------------------------
         "Bancos online": "Online libraries",
+        "Escolha os bancos que aparecem na barra lateral. Para mudar a ordem, arraste-os por lá.": "Choose which libraries show up in the sidebar. To change the order, drag them there.",
         "Chave da API": "API key",
         "Opcional. Sem credencial, o {0} permite 10 buscas por dia; com a credencial gratuita, o limite é bem maior.":
             "Optional. Without credentials, {0} allows 10 searches a day; with free credentials, the limit is much higher.",
@@ -291,8 +292,8 @@ var HLI18n = (function () {
         "Importar": "Import",
         "Não importar": "Don't import",
         "O {0} abre no seu navegador.": "{0} opens in your browser.",
-        "Digite a busca, aperte Enter e baixe o arquivo pelo site. Quando o download terminar, ele aparece aqui, copiado para a pasta do projeto.":
-            "Type your search, press Enter and download the file from the site. When the download finishes, it appears here, copied to the project folder.",
+        "Digite a busca, aperte Enter e baixe o arquivo pelo site. Quando o download terminar, ele aparece aqui, na pasta do projeto.":
+            "Type your search, press Enter and download the file from the site. When the download finishes, it appears here, in the project folder.",
         "Abre no navegador": "Opens in the browser",
         "Padrão do Windows": "Windows default",
         "Navegador das buscas": "Browser for searches",
@@ -305,6 +306,12 @@ var HLI18n = (function () {
         "Usar a do Windows": "Use the Windows one",
         "Escolha a pasta de downloads do navegador": "Choose the browser's downloads folder",
         "Downloads do navegador": "Browser downloads",
+        "Mover para o projeto": "Move to the project",
+        "O arquivo sai da pasta de Downloads e fica só no projeto. Se a origem não for confirmada, é só copiado.": "The file leaves the Downloads folder and stays only in the project. If its origin isn't confirmed, it's just copied.",
+        "Movendo para o projeto: “{0}”…": "Moving to the project: “{0}”…",
+        "Movido de Downloads para o projeto: “{0}”.": "Moved from Downloads to the project: “{0}”.",
+        "Já estava no projeto; o repetido saiu de Downloads: “{0}”.": "Already in the project; duplicate removed from Downloads: “{0}”.",
+        "Importado, mas o original continua em Downloads: “{0}”.": "Imported, but the original is still in Downloads: “{0}”.",
         "Pexels, Mixkit e Vecteezy abrem no navegador. Depois de uma busca, o painel espera o arquivo aparecer em {0} (as subpastas não são vigiadas).":
             "Pexels, Mixkit and Vecteezy open in the browser. After a search, the panel waits for the file to appear in {0} (subfolders aren't watched).",
         "{0} s": "{0} s",

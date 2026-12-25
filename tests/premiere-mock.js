@@ -68,6 +68,7 @@ class Sequence {
         this.audioTracks = collection(Array.from({ length: na }, () => new Track()));
         this.playhead = 0;
         this.mgts = [];
+        this.timebase = String(TPS / 25);   // ticks por quadro
         this.name = "Sequência 01";
         this.frameSizeHorizontal = 1920;
         this.frameSizeVertical = 1080;
@@ -147,6 +148,7 @@ function makeContext(opts) {
             }
         },
         File: File,
+        Time: function () { let t = "0"; Object.defineProperty(this, "ticks", { get: () => t, set: (v) => { t = String(v); this.seconds = Number(v) / TPS; } }); },
         ProjectItemType: { BIN: BIN, CLIP: CLIP },
         $: { os: "Windows 10" }
     };

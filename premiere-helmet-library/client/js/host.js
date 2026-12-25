@@ -65,7 +65,45 @@
                 errors.push(f.name + ": " + err.message);
             }).then(next);
         }
-        next().then(function () {
+        // Vários na timeline: um depois do outro, na mesma faixa (hl_rowStart e hl_rowAdd, no host).
+        // MOGRT só mostra a duração depois de entrar, então a conta reserva 10 s para cada um.
+        function addRow() {
+            var ready = [], total = 0, needV = false, needA = false, onlyA = false;
+            function one(list, fn) {
+                return list.reduce(function (chain, f) {
+                    return chain.then(function () { return fn(f); }).catch(function (err) { errors.push(f.name + ": " + err.message); });
+                }, Promise.resolve());
+            }
+            function kindOf(f) { return f.kind === "unknown" ? "other" : f.kind; }
+            return one(files, function (f) {
+                var b = binFor(f), kind = kindOf(f);
+                return (kind === "mogrt" ? Promise.resolve({ seconds: 10 }) : HLBridge.call("hl_add", [f.path, kind, false, b.bin, b.sub])).then(function (d) {
+                    total += d.seconds;
+                    if (kind === "audio") onlyA = true; else needV = true;
+                    if (kind === "audio" || kind === "video") needA = true;
+                    ready.push(f);
+                });
+            }).then(function () {
+                return ready.length ? HLBridge.call("hl_rowStart", [total, needV, needA, onlyA]) : null;
+            }).then(function (row) {
+                if (!row) return;
+                if (row.noSequence) {
+                    noSeq = true;
+                    // sem sequência, o hl_add de um MOGRT devolve o aviso certo
+                    return one(ready.filter(function (f) { return f.kind === "mogrt"; }), function (f) { return HLBridge.call("hl_add", [f.path, "mogrt", true, "", ""]); });
+                }
+                return one(ready, function (f) {
+                    var b = binFor(f);
+                    return HLBridge.call("hl_rowAdd", [f.path, kindOf(f), b.bin, b.sub, row.v, row.a, row.ticks]).then(function (d) {
+                        row = d;
+                        okCount++;
+                        lastMsg = tr("“{0}” na trilha {1}", d.name, d.track);
+                        flashTile(f);
+                    });
+                });
+            }).catch(function (err) { errors.push(err.message); });
+        }
+        (toTimeline && files.length > 1 ? addRow() : next()).then(function () {
             adding = false;
             app.refreshSelectionUi();
             if (errors.length) setStatus(errors.length === 1 && files.length === 1 ? errors[0] : tr("{0} de {1} falharam. {2}", errors.length, files.length, errors[0]), "error");
