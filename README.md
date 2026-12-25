@@ -6,7 +6,7 @@ A CEP extension for Adobe Premiere Pro that turns folders on your computer into 
 
 It uses the same visual identity as [Helmet DL](https://github.com/derpbizinoto/helmet-dl) and [Helmet Cutter](https://github.com/derpbizinoto/helmet-cutter): Classic theme (Violet Terminal with subtle gradients), Geo in caps for the name and Roboto everywhere else.
 
-Current version: **1.3.0** (what changed is in [CHANGELOG.md](CHANGELOG.md), Portuguese). Tested as reference on Premiere Pro 26.x on Windows.
+Current version: **1.4.0** (what changed is in [CHANGELOG.md](CHANGELOG.md), Portuguese). Tested as reference on Premiere Pro 26.x on Windows.
 
 Free and open source ([MIT license](LICENSE)).
 
@@ -218,7 +218,7 @@ Builds `dist\HelmetLibrary-<version>.zip` with the extension, `instalar.bat`, `A
 
 - Text from files (names, MOGRT titles) goes on screen only as text (`textContent`), never as HTML.
 - Everything sent to Premiere goes through `bridge.js` as JSON; `index.jsx` always answers `{ ok, data, error }`.
-- Windows programs (Explorer, `attrib`) are called by their full path, with an argument list, without a command prompt.
+- Windows programs (Explorer, `attrib`, `reg` for reading only) and the browsers are called by their full path, with an argument list, without a command prompt.
 - Shortcuts (links) are only followed if they point inside the same library; the previews folder can never be a shortcut.
 - No `eval`, no `innerHTML` with data and no scripts from the internet.
 - Network only through `net.js`: https, exact domains per site (checked on every redirect) and limits on time, size and redirects. A new preview domain also goes into the CSP in `index.html`; the tests require both lists to match.

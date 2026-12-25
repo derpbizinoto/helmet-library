@@ -461,7 +461,7 @@ O `allowedFile` não foi afrouxado: os downloads entram por serem de uma bibliot
 - **Openverse:** só a fonte Freesound, em MP3 de prévia. As outras usam domínios variados ou formatos
   que o Premiere não importa.
 
-## 10. Bancos pelo navegador e revisão antes da próxima versão
+## 10. Bancos pelo navegador e revisão — versão 1.4.0
 
 Data: 25/12/2026. Cobre tudo o que mudou depois da 1.3.0.
 

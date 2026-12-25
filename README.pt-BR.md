@@ -6,7 +6,7 @@ Extensão CEP para o Adobe Premiere Pro que transforma pastas do computador em b
 
 Usa a mesma identidade visual do Helmet DL e do Helmet Cutter: tema Clássico (Violet Terminal com degradês sutis), Geo em caixa alta no nome e Roboto no resto.
 
-Versão atual: **1.3.0** (o que mudou está no [CHANGELOG.md](CHANGELOG.md)). Testada como referência no Premiere Pro 26.x no Windows.
+Versão atual: **1.4.0** (o que mudou está no [CHANGELOG.md](CHANGELOG.md)). Testada como referência no Premiere Pro 26.x no Windows.
 
 Grátis e de código aberto ([licença MIT](LICENSE)).
 
@@ -204,7 +204,7 @@ Precisa do [Node.js](https://nodejs.org). Na pasta do projeto:
 node tests/run-tests.js
 ```
 
-Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). Os bancos online (`tests/online-tests.js`) usam respostas simuladas: sem internet e sem chaves reais. O Pexels e o Mixkit (`tests/browser-tests.js`) usam arquivos criados na hora, também sem internet. O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
+Testam o que dá para testar fora do Premiere: configuração (backup, arquivo estragado), pastas e atalhos, cache, leitor de `.mogrt` (inclusive arquivos danificados), ponte com o Premiere com nomes difíceis e o `host/index.jsx` rodando num "Premiere de mentira" (`tests/premiere-mock.js`). Os bancos online (`tests/online-tests.js`) usam respostas simuladas: sem internet e sem chaves reais. O Pexels, o Mixkit e o Vecteezy (`tests/browser-tests.js`) usam arquivos criados na hora, também sem internet. O que só dá para ver no Premiere (arrastar, Esc, painel desconectado) precisa ser testado no Premiere.
 
 ### Gerar o pacote
 
@@ -218,7 +218,7 @@ Gera `dist\HelmetLibrary-<versão>.zip` com a extensão, o `instalar.bat`, o `Ad
 
 - Texto de arquivo (nomes, títulos de MOGRT) entra na tela só como texto (`textContent`), nunca como HTML.
 - Tudo que vai para o Premiere passa pelo `bridge.js` em JSON; o `index.jsx` responde sempre `{ ok, data, error }`.
-- Programas do Windows (Explorer, `attrib`) são chamados pelo caminho completo, com argumentos em lista, sem prompt de comando.
+- Programas do Windows (Explorer, `attrib`, `reg` só para ler) e os navegadores são chamados pelo caminho completo, com argumentos em lista, sem prompt de comando.
 - Atalhos (links) só são seguidos se apontarem para dentro da mesma biblioteca; a pasta de previews nunca pode ser um atalho.
 - Nada de `eval`, de `innerHTML` com dados ou de scripts da internet.
 - Rede só pelo `net.js`: https, domínios exatos por banco (conferidos em cada redirecionamento) e limites de tempo, tamanho e redirecionamentos. Um domínio novo de prévia entra também na CSP do `index.html`; os testes exigem que as duas listas batam.

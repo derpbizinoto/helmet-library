@@ -1,6 +1,6 @@
 # Changelog — Helmet Library
 
-## Ainda não lançado
+## 1.4.0 — 2026-12-25 · bancos pelo navegador
 
 - ★ **Vecteezy na seção Online, pelo navegador:** vídeos e fotos, no mesmo modo do Pexels e do Mixkit. A busca já abre só
   com itens gratuitos, e o painel avisa que a licença exige crédito e limita o orçamento do vídeo a US$ 1.000.
